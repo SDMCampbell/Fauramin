@@ -18,7 +18,8 @@ export function serve(port = 0) {
       if (p.endsWith('/')) p += 'index.html';
       const f = path.join(root, p);
       if (!f.startsWith(root)) { r.writeHead(403); return r.end(); }
-      const b = await readFile(f);
+      let b = await readFile(f);
+      if (f === path.join(root, 'index.html')) b = b.toString().replace('src="dist/game.js"', 'src="game.js"'); // develop against live source, not the last build
       r.writeHead(200, { 'content-type': MIME[path.extname(f)] ?? 'application/octet-stream', 'cache-control': 'no-store' }); r.end(b);
     } catch (e) { r.writeHead(e.code === 'ENOENT' ? 404 : 500, { 'content-type': 'text/plain' }); r.end(String(e.message ?? e)); }
   });

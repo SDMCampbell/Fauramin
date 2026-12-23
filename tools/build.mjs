@@ -14,6 +14,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const out = path.resolve(root, process.argv[2] ?? 'dist');
   await mkdir(out, { recursive: true });
   await buildEntry('src/main.js', { minify: true, write: true, outfile: path.join(out, 'game.js') });
-  await writeFile(path.join(out, 'index.html'), await readFile(path.join(root, 'index.html')));
+  // The top-level page runs dist/game.js, so a host that serves the whole repository works; the built page sits beside its game.js.
+  const page = await readFile(path.join(root, 'index.html'), 'utf8'), built = page.replace('src="dist/game.js"', 'src="game.js"');
+  if (built === page) throw new Error('index.html no longer loads dist/game.js');
+  await writeFile(path.join(out, 'index.html'), built);
   console.log('built', out);
 }
