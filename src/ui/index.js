@@ -14,8 +14,6 @@ export function createUI(root, api) {
   const screens = { title, hud, pause, complete, replay };
   for (const k in screens) { screens[k].el.inert = true; el.append(screens[k].el); }
   const mute = h('button', { type: 'button', class: 'icon mute', onclick: () => { api.setMuted(!api.muted); syncMute(); } }); title.el.append(mute);
-  const past = window.FAURAMIN_VERSIONS_URL; // only where a timeline sits next to the game, and never inside the timeline's own frame
-  if (past && window.top === window) title.el.append(h('a', { class: 'past', href: past }, 'Versions'));
   const wave = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7.5h3L10.5 4v12L6 12.5H3z" fill="currentColor"/>';
   let lastMute = null, screen = null, view = null, run = fresh();
   function fresh() { return { orbits: [], corners: [], stats: null, track: [] }; }

@@ -54,9 +54,6 @@
 .facts div{display:grid;grid-template-columns:96px 1fr;line-height:1.2}
 .launch{align-self:stretch;display:flex;flex-direction:column;gap:12px;padding-top:47px}.launch .btn{min-height:66px;font-size:26px!important}.warn{color:var(--gold);min-height:4.2em;text-wrap:pretty}
 
-/* the quiet link to earlier versions */
-.past{position:absolute;right:calc(var(--edge) + 54px);top:max(16px,env(safe-area-inset-top));height:46px;padding:0 14px;display:grid;place-items:center;border-radius:3px;background:var(--soil);color:var(--dim);text-decoration:none}.past:hover{color:var(--cream)}.show .past{pointer-events:auto}
-
 /* hud */
 .hud{--shadow:0 0 3px rgba(33,22,16,.9),0 1px 2px rgba(33,22,16,.9)}
 .plan{position:absolute;left:var(--edge);top:max(16px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start}
@@ -144,7 +141,6 @@
 @media (max-width:699px){
   .fm{--edge:max(12px,env(safe-area-inset-left))}
   .soil{padding:24px 16px max(16px,env(safe-area-inset-bottom))}
-  .past{right:var(--edge);top:calc(max(16px,env(safe-area-inset-top)) + 52px);height:36px;padding:0 10px}
   .mark{left:12px;top:14px;width:min(276px,70vw)}
   .garage .soil{grid-template-columns:1fr;gap:10px}.group{display:contents}
   .group-head{flex-direction:row;align-items:baseline;gap:9px;margin:0 0 -4px}.group-head .kind{min-width:66px}.group-head h2{font-size:18px}

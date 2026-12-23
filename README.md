@@ -53,6 +53,8 @@ node dev/fromtitle.mjs        # keyboard play, started from the title screen
 
 ## Layout
 
+[CHANGELOG.md](CHANGELOG.md) lists what changed in each version.
+
 | Folder | Contents |
 |---|---|
 | `src/sim` | Fixed-step simulation: tractor, till, field, steering assist, one-thumb driving, scoring, replay |
@@ -60,5 +62,4 @@ node dev/fromtitle.mjs        # keyboard play, started from the title screen
 | `src/ui` | Menus, on-screen display and touch controls |
 | `src/config` | Tractors, implements and fields |
 | `tests`, `dev` | Tests, simulated players and measuring tools |
-| `versions` | A playable copy of every version; open `versions/index.html` to compare them |
 | `dist` | The current build |
