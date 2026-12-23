@@ -1,0 +1,2 @@
+# keep every file byte for byte as committed, so a fresh copy builds the same game on any system
+* -text
