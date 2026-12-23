@@ -1,0 +1,24 @@
+{
+  "project": "Fauramin",
+  "goal": "A browser tractor game that recreates the feel of a satisfying field-tilling timelapse clip: drive different tractors with different folding tills and ploughs, feel their weight, unfold the gear, hit corners exactly, orbit poles in perfect circles, line passes up edge to edge, and till a field completely. For anyone who enjoys calm, precise, satisfying work. Planting and harvesting come later.",
+  "settings": {
+    "rounds_per_cycle": 6,
+    "cycles_per_run": 1
+  },
+  "run_number": 1,
+  "run_start_version": 0,
+  "target_version": 6,
+  "last_completed_version": 8,
+  "strongest_version": 8,
+  "in_progress_round": null,
+  "next_round_brief": "v8 strongest. One-thumb phone driving (src/sim/easy.js). Try it on a real phone: thumb travel, picture sharpness, frame rate.",
+  "last_cycle_review": "Six rounds across precision scoring, on-field guidance, visual weight, the finish and performance. Biggest differences: held orbits that used to bump the tower now close as clean circles (v1), and chalk marks with a turn-in cue cut simulated edge error from 0.70 m to 0.03 m (v2). Repetitive: adding effects; dust and flecks had to be cut back because they hid the furrows. More ambitious next: give the finished soil a purpose with planting, and make each machine a different way to play.",
+  "unverified": [
+    "Frame rate on an integrated GPU or a real laptop (only a slowed CPU was simulated, on a strong desktop GPU)",
+    "How the sounds actually sound; no person has listened to them",
+    "Real phones, tablets and gamepads (emulated touch only)",
+    "How steering, weight and the camera dip feel to a person; human play was simulated with noisy, delayed key presses"
+  ],
+  "next_run_starting_brief": "Start from v8. PRIMARY PLATFORM IS PHONES (user, 2026-12-23), portrait first, one thumb. Protect: slide anywhere to steer, automatic till, automatic pace on clear straights, the uncluttered screen, the clip camera, held-thumb circles, chalk marks, the aerial reveal, gear weight in the soil. Always test by pressing Start on the title screen (dev/fromtitle.mjs, dev/phone.mjs): until v8 the steering assist was silently off for anyone who did, because the demo pilot flag stuck. Open questions: (1) real-phone feel, sharpness and frame rate; (2) is automatic pace welcome; (3) prize thresholds for real players. Ambitious direction: planting on the tilled field, using the player's own furrows.",
+  "updated": "2026-12-23T13:47:06.505Z"
+}

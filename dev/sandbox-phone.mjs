@@ -1,0 +1,4 @@
+// The share build on a phone inside a strict sandboxed frame, as the hosted page runs it: title, Start, one tap, driving.
+import { open } from '../tools/shot.mjs'; const h = await open('/dev/out/share/frame.html', { width: 390, height: 844, mobile: true }), { page } = h; await page.waitForTimeout(2500); const f = page.frames()[1];
+await f.waitForFunction(() => window.__game?.mode === 'title', null, { timeout: 15000 }); await f.locator('.launch .btn').first().tap(); await f.waitForFunction(() => __game.mode === 'play'); await page.waitForTimeout(600); await page.touchscreen.tap(240, 600);
+await f.waitForFunction(() => __game.sim.implement.working && __game.sim.vehicle.v > 3, null, { timeout: 15000 }); console.log('sandboxed phone: working, assist on', await f.evaluate(() => !__game.sim._c.pilot), 'errors', h.errors.slice(0, 4)); await h.close();

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fauramin versions</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--cream:#f6ead0;--soil:#211610;--loam:#2d1f17;--ridge:#3a2a20;--gold:#e2ab50;--dim:#c9b594;--paint:#c81e5a;--paint-dark:#6d0f31;
+  --slab:Rockwell,"Rockwell Nova","Roboto Slab","Bookman Old Style","Sitka Heading",Georgia,serif;--plate:Bahnschrift,"DIN Alternate","Avenir Next Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif;--pad:36px;
+  --furrows:repeating-linear-gradient(90deg,var(--soil) 0 9px,var(--loam) 9px 15px,var(--soil) 15px 24px)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--soil)}
+body{min-height:100vh;background:var(--furrows);color:var(--cream);font:400 16px/1.45 var(--plate);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;padding-bottom:40px}
+button,a{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+h1,h2,h3{font-family:var(--slab);line-height:1.12;font-weight:700;text-wrap:balance}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.bar{height:17px;margin-bottom:-8px;position:relative;z-index:1;background:linear-gradient(var(--paint) 0 4px,var(--paint-dark) 4px 6px,var(--paint) 6px 9px,transparent 9px),repeating-linear-gradient(90deg,transparent 0 11px,var(--paint-dark) 11px 13px,transparent 13px 24px)}
+header{display:flex;align-items:center;gap:20px;padding:14px var(--pad) 16px;background:linear-gradient(#4f94dc,#a9cdf2)}
+header svg{display:block;width:200px;height:auto}header h1{display:flex;align-items:center;gap:14px;font-size:26px;color:var(--soil)}
+.btn{display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border:1.5px solid rgba(246,234,208,.45);border-radius:3px;background:var(--soil);font-weight:600;text-decoration:none;text-align:center}
+.btn:hover:not(:disabled){border-color:var(--cream);background:var(--ridge)}.btn:active:not(:disabled){transform:translateY(2px)}.btn:disabled{color:#8f7a5e;border-color:rgba(246,234,208,.2);cursor:default}
+.btn.go{background:var(--gold);color:var(--soil);border-color:var(--gold);font:700 19px/1 var(--slab);min-height:52px}.btn.go:hover{background:#f0bd66;border-color:#f0bd66}
+#best{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0 36px;padding:24px var(--pad) 0;max-width:1480px;margin:0 auto}
+.stage{position:relative;height:clamp(300px,calc(100vh - 372px),760px);background:#15100d;border:2px solid var(--cream);outline:3px solid var(--soil);border-radius:3px;overflow:hidden}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.cover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(33,22,16,.3)}
+.cover .btn{min-width:210px}.wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);background:#15100d}
+.note{display:flex;flex-direction:column;min-width:0}
+.note .no{color:var(--dim)}.note h2{font-size:30px;margin:2px 0 10px}
+.tag{display:inline-block;padding:1px 9px;border-radius:2px;font-weight:600;margin-right:8px;background:var(--gold);color:var(--soil)}.tag.dropped{background:none;box-shadow:inset 0 0 0 1.5px var(--dim);color:var(--dim)}
+.tags{margin-bottom:10px}.tags:empty{display:none}.note p{max-width:44ch;text-wrap:pretty}.note .idea{margin-top:10px;color:var(--dim)}
+.steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:18px}.steps .btn.wide{grid-column:1/-1}
+/* the timeline is the field: one pass per version. Kept work is turned soil, discarded work was left standing */
+.field{grid-column:1/-1;margin-top:26px;min-width:0}
+.passes{display:flex;overflow-x:auto;padding:16px 3px 10px;margin:0 -3px;scrollbar-width:thin;scrollbar-color:var(--paint) transparent;list-style:none}
+.passes li{flex:1 0 128px;max-width:260px;position:relative}
+.pass{position:relative;display:flex;flex-direction:column;align-items:flex-start;width:100%;height:118px;padding:14px 12px 10px;border:0;border-right:1px solid var(--gold);text-align:left;background:repeating-linear-gradient(90deg,#34261f 0 5px,#4a372d 5px 7px,#271b15 7px 10px);line-height:1.2}
+.passes li:first-child .pass{border-left:1px solid var(--gold)}
+.pass:hover{filter:brightness(1.15)}.pass:focus-visible{outline-offset:-4px;z-index:2}
+.pass b{font:700 25px/1 var(--slab)}.pass span{margin-top:6px;background:#2d1f17;box-shadow:0 0 0 3px #2d1f17;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pass small{margin-top:auto;font-size:14px;font-weight:600;color:var(--gold);background:#2d1f17;box-shadow:0 0 0 3px #2d1f17}
+.dropped .pass{background:repeating-linear-gradient(45deg,#d3a04e 0 6px,#e2ab50 6px 12px);color:var(--soil)}.dropped .pass span,.dropped .pass small{background:#dda64f;box-shadow:0 0 0 3px #dda64f;color:var(--soil)}
+.minor .pass span{color:var(--dim)}.dropped.minor .pass span{color:var(--soil)}
+.pass[aria-current=true]:before{content:"";position:absolute;left:-1px;right:-1px;top:-9px;height:17px;background:linear-gradient(var(--paint) 0 4px,var(--paint-dark) 4px 6px,var(--paint) 6px 9px,transparent 9px),repeating-linear-gradient(90deg,transparent 0 5px,var(--paint-dark) 5px 7px,transparent 7px 12px)}
+.pass[aria-current=true]{box-shadow:inset 0 0 0 2px var(--cream)}
+.story{grid-column:1/-1;margin-top:28px}.story h2{font-size:22px;margin-bottom:8px}
+.story ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 36px}
+.story button{display:grid;grid-template-columns:44px 1fr;width:100%;padding:14px 0;border:0;border-top:1px solid rgba(246,234,208,.2);background:none;text-align:left}.story button:hover h3{color:var(--gold)}
+.story b{font:700 25px/1.1 var(--slab);color:var(--gold)}.story h3{font-size:18px;margin-bottom:3px}.story p{color:var(--dim);text-wrap:pretty}
+.empty{padding:60px var(--pad);font-size:20px}
+@media (max-width:860px){
+  :root{--pad:14px}header{gap:10px;padding:10px var(--pad) 12px}header svg{width:128px}header h1{font-size:19px;gap:8px}#best{padding:0 11px}
+  main{grid-template-columns:minmax(0,1fr);padding-top:16px;gap:0}.stage{height:clamp(440px,74vh,700px)}
+  .field{order:-1;margin:0 0 12px}.passes{padding:12px 3px 8px}.passes li{flex-basis:112px}.pass{height:96px;padding:13px 9px 8px}.pass b{font-size:21px}.pass span{font-size:15px}
+  .note{padding-top:14px}.note h2{font-size:25px}.steps{margin-top:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><h1 aria-label="Fauramin versions"><svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" viewBox="0 0 497 97" fill="none"><g transform="translate(16 10)"><path d="M8 72V20A14 14 0 0 1 22 6H27" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M-6 34H25" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(66 10)"><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M42 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(134 10)"><path d="M0 30V51A21 21 0 0 0 42 51" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M42 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(202 10)"><path d="M0 51A21 21 0 0 1 21 30H25" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M0 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(251 10)"><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M42 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(319 10)"><path d="M34 47A17 17 0 0 1 68 47V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M0 47A17 17 0 0 1 34 47V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M0 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(413 10)"><path d="M0 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><circle cx="413" cy="20" r="14" fill="#211610" stroke="none"/><g transform="translate(439 10)"><path d="M0 51A21 21 0 0 1 42 51V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/><path d="M0 30V72" stroke="#211610" stroke-width="27" stroke-linejoin="round" stroke-linecap="square"/></g><g transform="translate(16 10)"><path d="M8 72V20A14 14 0 0 1 22 6H27" stroke="#f6ead0" stroke-width="17"/><path d="M8 72V20A14 14 0 0 1 22 6H27" stroke="#211610" stroke-width="10.4"/><path d="M8 72V20A14 14 0 0 1 22 6H27" stroke="#f6ead0" stroke-width="3.8"/><path d="M-6 34H25" stroke="#f6ead0" stroke-width="17"/><path d="M-6 34H25" stroke="#211610" stroke-width="10.4"/><path d="M-6 34H25" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(66 10)"><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#f6ead0" stroke-width="17"/><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#211610" stroke-width="10.4"/><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#f6ead0" stroke-width="3.8"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M42 30V72" stroke="#211610" stroke-width="10.4"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(134 10)"><path d="M0 30V51A21 21 0 0 0 42 51" stroke="#f6ead0" stroke-width="17"/><path d="M0 30V51A21 21 0 0 0 42 51" stroke="#211610" stroke-width="10.4"/><path d="M0 30V51A21 21 0 0 0 42 51" stroke="#f6ead0" stroke-width="3.8"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M42 30V72" stroke="#211610" stroke-width="10.4"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(202 10)"><path d="M0 51A21 21 0 0 1 21 30H25" stroke="#f6ead0" stroke-width="17"/><path d="M0 51A21 21 0 0 1 21 30H25" stroke="#211610" stroke-width="10.4"/><path d="M0 51A21 21 0 0 1 21 30H25" stroke="#f6ead0" stroke-width="3.8"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 30V72" stroke="#211610" stroke-width="10.4"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(251 10)"><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#f6ead0" stroke-width="17"/><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#211610" stroke-width="10.4"/><path d="M21 30A21 21 0 1 0 21 72A21 21 0 1 0 21 30" stroke="#f6ead0" stroke-width="3.8"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M42 30V72" stroke="#211610" stroke-width="10.4"/><path d="M42 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(319 10)"><path d="M34 47A17 17 0 0 1 68 47V72" stroke="#f6ead0" stroke-width="17"/><path d="M34 47A17 17 0 0 1 68 47V72" stroke="#211610" stroke-width="10.4"/><path d="M34 47A17 17 0 0 1 68 47V72" stroke="#f6ead0" stroke-width="3.8"/><path d="M0 47A17 17 0 0 1 34 47V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 47A17 17 0 0 1 34 47V72" stroke="#211610" stroke-width="10.4"/><path d="M0 47A17 17 0 0 1 34 47V72" stroke="#f6ead0" stroke-width="3.8"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 30V72" stroke="#211610" stroke-width="10.4"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><g transform="translate(413 10)"><path d="M0 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 30V72" stroke="#211610" stroke-width="10.4"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="3.8"/></g><circle cx="413" cy="20" r="8.5" fill="var(--paint)" stroke="none"/><g transform="translate(439 10)"><path d="M0 51A21 21 0 0 1 42 51V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 51A21 21 0 0 1 42 51V72" stroke="#211610" stroke-width="10.4"/><path d="M0 51A21 21 0 0 1 42 51V72" stroke="#f6ead0" stroke-width="3.8"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="17"/><path d="M0 30V72" stroke="#211610" stroke-width="10.4"/><path d="M0 30V72" stroke="#f6ead0" stroke-width="3.8"/></g></svg><span>Versions</span></h1><button type="button" class="btn" id="best">Current best</button></header>
+<div class="bar" aria-hidden="true"></div>
+<main id="app" hidden>
+  <section class="stage" aria-label="Selected version"><div class="wait" id="wait"></div><div id="slot"></div><div class="cover" id="cover"><button type="button" class="btn go" id="play">Play here</button></div></section>
+  <section class="note" aria-live="polite"><p class="no" id="no"></p><h2 id="title"></h2><p class="tags" id="tags"></p><p id="text"></p><p class="idea" id="idea"></p>
+    <div class="steps"><button type="button" class="btn" id="prev">Previous</button><button type="button" class="btn" id="next">Next</button><a class="btn wide" id="full" target="_blank" rel="noopener">Open in full</a><button type="button" class="btn wide" id="stop" hidden>Stop playing</button></div></section>
+  <nav class="field" aria-label="All versions"><ol class="passes" id="passes"></ol></nav>
+  <section class="story" id="story"><h2>Versions worth a look</h2><ol id="featured"></ol></section>
+</main>
+<p class="empty" id="empty" hidden>No versions have been recorded yet.</p>
+<script src="timeline.js"></script>
+<script>
+(function () {
+  var data = window.FAURAMIN_TIMELINE, $ = function (id) { return document.getElementById(id); };
+  if (!data || !data.versions || !data.versions.length) { $('empty').hidden = false; $('best').hidden = true; return; }
+  var list = data.versions.slice().sort(function (a, b) { return a.version - b.version; }), cur = -1, frame = null, timer = 0, playing = false;
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var url = function (v) { return /^versions\//.test(v.path) ? v.path.slice(9) : '../' + v.path; }; // paths in the data start at the project root
+  var dropped = function (v) { return v.outcome === 'discarded'; };
+  var at = function (n) { for (var i = 0; i < list.length; i++) if (list[i].version === n) return i; return -1; };
+  var best = Math.max(0, at(data.current_best));
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  list.forEach(function (v, i) {
+    var li = el('li', (dropped(v) ? 'dropped' : '') + (v.featured ? '' : ' minor')), b = el('button', 'pass'); b.type = 'button';
+    b.append(el('b', '', v.version), el('span', '', v.title || 'Untitled'));
+    if (i === best || dropped(v)) b.append(el('small', '', i === best ? 'Current best' : 'Discarded'));
+    b.addEventListener('click', function () { select(i); }); li.append(b); $('passes').append(li); v.button = b;
+    if (v.featured) { var f = el('li'), fb = el('button'), d = el('div'); fb.type = 'button'; d.append(el('h3', '', v.title), el('p', '', v.note || '')); fb.append(el('b', '', v.version), d); fb.addEventListener('click', function () { select(i); scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); }); f.append(fb); $('featured').append(f); }
+  });
+  $('story').hidden = !list.some(function (v) { return v.featured; });
+
+  // Exactly one live game at a time: the old frame is emptied and removed before the next is made.
+  function unload() { clearTimeout(timer); timer = 0; if (frame) { frame.src = 'about:blank'; frame.remove(); frame = null; } setPlaying(false); }
+  function setPlaying(on) { playing = on; $('cover').hidden = on; $('stop').hidden = !on; if (frame) { frame.tabIndex = on ? 0 : -1; frame.setAttribute('aria-hidden', !on); } }
+  function load(then) {
+    unload(); var v = list[cur]; $('wait').textContent = 'Loading version ' + v.version;
+    var f = frame = document.createElement('iframe'); f.title = 'Fauramin version ' + v.version; f.allow = 'autoplay *; gamepad *; fullscreen *'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); // a live picture until asked: its title screen drives itself
+    f.style.visibility = 'hidden'; f.addEventListener('load', function () { if (f === frame) { f.style.visibility = ''; if (then) then(); } }); f.src = url(v); $('slot').append(f);
+  }
+  function enter() { setPlaying(true); frame.focus(); }
+  function select(i, quiet) {
+    if (i < 0 || i >= list.length || i === cur) return; cur = i; var v = list[i];
+    list.forEach(function (o, k) { o.button.setAttribute('aria-current', k === i); });
+    var p = $('passes'), r = v.button.parentNode; p.scrollLeft = r.offsetLeft - p.offsetLeft - (p.clientWidth - r.offsetWidth) / 2;
+    $('no').textContent = 'Version ' + v.version + (v.date ? ', ' + new Date(v.date + 'T12:00').toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+    $('title').textContent = v.title || 'Untitled'; $('text').textContent = v.note || ''; $('idea').textContent = v.hypothesis ? 'The idea: ' + v.hypothesis : '';
+    $('tags').replaceChildren(); if (i === best) $('tags').append(el('span', 'tag', 'Current best')); if (dropped(v)) $('tags').append(el('span', 'tag dropped', 'Discarded experiment'));
+    $('prev').disabled = i === 0; $('next').disabled = i === list.length - 1; $('best').disabled = i === best; $('full').href = url(v);
+    if (!quiet) try { history.replaceState(null, '', '#v' + v.version); } catch (e) { /* file:// may refuse */ }
+    unload(); $('wait').textContent = still ? '' : 'Loading version ' + v.version; if (!still) timer = setTimeout(load, 350); // skimming past versions does not boot each one
+  }
+  $('play').addEventListener('click', function () { if (frame && frame.style.visibility === '') enter(); else load(enter); });
+  $('stop').addEventListener('click', function () { still ? unload() : load(); $('play').focus(); });
+  $('prev').addEventListener('click', function () { select(cur - 1); if ($('prev').disabled) $('next').focus(); });
+  $('next').addEventListener('click', function () { select(cur + 1); if ($('next').disabled) $('prev').focus(); });
+  $('best').addEventListener('click', function () { select(best); list[best].button.focus({ preventScroll: true }); });
+  $('full').addEventListener('click', unload); // hand the machine over to the full version
+  // The game focuses its own Start button as it boots. Until Play is pressed, take the keyboard straight back.
+  var lastFocus = null; addEventListener('focusin', function (e) { if (e.target.tagName !== 'IFRAME') lastFocus = e.target; });
+  addEventListener('blur', function () { setTimeout(function () { if (!playing && frame && document.activeElement === frame) { window.focus(); (lastFocus && lastFocus.isConnected && !lastFocus.disabled ? lastFocus : $('play')).focus({ preventScroll: true }); } }, 0); });
+  addEventListener('focus', function () { if (!frame && !still && !timer) load(); });
+  addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; var k = e.key;
+    var to = k === 'ArrowLeft' ? cur - 1 : k === 'ArrowRight' ? cur + 1 : k === 'Home' ? 0 : k === 'End' ? list.length - 1 : k === 'b' || k === 'B' ? best : null;
+    if (to === null) return; e.preventDefault(); var inList = document.activeElement && document.activeElement.className === 'pass'; select(Math.max(0, Math.min(list.length - 1, to))); if (inList) list[cur].button.focus({ preventScroll: true });
+  });
+  function fromHash() { var m = /^#v(\d+)$/.exec(location.hash), i = m ? at(+m[1]) : -1; select(i < 0 ? best : i, true); }
+  addEventListener('hashchange', fromHash); $('app').hidden = false; fromHash();
+})();
+</script>
+</body>
+</html>

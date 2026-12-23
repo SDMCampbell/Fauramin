@@ -1,0 +1,4 @@
+import { mk, run, ready } from '../../tests/sim-helpers.mjs'; import { makeCue, turnInCue } from '../../src/sim/predict.js';
+const sim = mk('verdant', 'talon16', 'paddock', 'soft'), cue = makeCue(); ready(sim, 12, 20, 0); let t0 = null, n = 0;
+run(sim, 9, (c, s, t) => { c.steer = 0; if (t0 === null && turnInCue(cue, s.field, s.vehicle, s.implement, 1) && cue.early < 0.2) t0 = t; if (t0 !== null) c.steer = t < t0 + 0.5 || t > t0 + 0.65 ? 1 : 0; },
+  (s, t, c) => { if (t0 !== null && n++ % 14 === 0 && t < t0 + 2.2) console.log((t - t0).toFixed(2), 'ti', s.assist.state.turnIn, 'cap', c.cap?.toFixed?.(2), 'frac', (s.vehicle.steer / s.vehicle.lockAt(s.vehicle.v)).toFixed(2), s.assist.state.kind, s.assist.state.engaged, 'str', s.assist.state.strength.toFixed(2), 'steer', c.steer.toFixed(2), 'yaw', s.vehicle.yaw.toFixed(2)); });

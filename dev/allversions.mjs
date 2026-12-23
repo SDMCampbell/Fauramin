@@ -1,0 +1,8 @@
+// every snapshot, opened from disk the way a visitor would, driven with real keys for a few seconds
+import { chromium } from 'playwright-core'; import { pathToFileURL } from 'node:url'; import path from 'node:path'; import fs from 'node:fs';
+const T=JSON.parse(fs.readFileSync('versions/timeline.json','utf8')); console.log('best',T.current_best,'featured',T.versions.filter(v=>v.featured).map(v=>v.version).join());
+const b=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist','--mute-audio']});
+const L=[...T.versions.map(v=>[`v${v.version}`,v.path]),['dist','dist/index.html']];
+for(let i=0;i<L.length;i+=3)await Promise.all(L.slice(i,i+3).map(async([n,f])=>{const p=await(await b.newContext({viewport:{width:1280,height:800}})).newPage(),e=[];p.on('pageerror',x=>e.push(String(x)));p.on('console',m=>m.type()==='error'&&e.push(m.text()));
+ try{await p.goto(pathToFileURL(path.resolve(f)).href);await p.waitForFunction(()=>window.__game?.mode==='title',null,{timeout:20000});await p.waitForTimeout(1200);const past=await p.locator('.past').getAttribute('href').catch(()=>null);await p.keyboard.press('Enter');await p.waitForFunction(()=>__game.mode==='play',null,{timeout:8000});await p.keyboard.press('KeyF');await p.waitForTimeout(3500);await p.keyboard.press('Space');await p.keyboard.down('KeyW');await p.waitForTimeout(6000);
+ console.log(n,await p.evaluate(()=>JSON.stringify({kmh:Math.round(__game.sim.vehicle.v*3.6),working:__game.sim.implement.working,tilled:+(__game.sim.field.progress*100).toFixed(2)})),'link',past,'errors',e.slice(0,2))}catch(x){console.log(n,'FAIL',x.message.slice(0,200),e.slice(0,2))}await p.context().close()}));await b.close();

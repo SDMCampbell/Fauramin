@@ -1,0 +1,9 @@
+node_modules/
+# screenshots and scratch builds written by the checks in dev/ and tests/
+dev/out/
+*.tmp
+*.log
+.env*
+.DS_Store
+Thumbs.db
+.claude/

@@ -1,0 +1,24 @@
+// usage: node dev/ui.mjs [desktop|phone] [screens,comma] ; screenshots every screen to dev/out/ui-*.png
+import { open } from '../tools/shot.mjs';
+const [vp = 'desktop', only = ''] = process.argv.slice(2);
+const V = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844, mobile: true }, land: { width: 844, height: 390, mobile: true }, tablet: { width: 820, height: 1180, mobile: true }, wide: { width: 1920, height: 1080 } }[vp];
+const h = await open('/dev/ui.html', V), { page } = h; const want = (n) => !only || only.split(',').includes(n);
+const shot = async (n) => { await page.screenshot({ path: `dev/out/ui-${vp}-${n}.png` }); }, ev = (f, a) => page.evaluate(f, a), wait = (ms) => page.waitForTimeout(ms);
+await page.waitForFunction(() => window.__ui, null, { timeout: 8000 }).catch(() => { console.log(h.errors); process.exit(1); }); await wait(300);
+if (want('title')) { await shot('title-anim'); await wait(1500); await shot('title'); await ev(() => { document.querySelector('[data-id=bluebell]').click(); document.querySelector('[data-id=leviathan24]').click(); document.querySelector('[data-id=dogleg]').click(); }); await wait(400); await shot('title-warn'); await ev(() => { document.querySelector('[data-id=windrow]').click(); document.querySelector('[data-id=verdant]').click(); document.querySelector('[data-id=talon16]').click(); }); await wait(400); }
+await ev(() => { if (__ui.input.device !== 'touch' && matchMedia('(pointer: coarse)').matches) window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); __ui.api.start(); });
+await wait(900);
+if (want('hud')) {
+  await shot('hud-start');
+  await ev(() => { const s = __ui.sim, i = s.implement; i.targetUnfold = 1; i.wings.R = { t: 0.7, angle: 0.9, flex: 0.1 }; i.wings.L = { t: 0.2, angle: 2.2, flex: 0 }; }); await wait(700); await shot('hud-unfold');
+  await ev(() => { const s = __ui.sim; s.fold(1); s.run(-42, 144, -42, -145); s.run(-26, -145, -26, 20); s.field.def.obstacles.slice(3).forEach((o) => s.orbit(o)); s.pose(-26, 20, Math.PI); s.vehicle.v = 9; Object.assign(s.implement, { lower: 1, targetLower: 1, working: true }); s.assist.state = { engaged: false, tracking: true, side: 'R', kind: 'line', error: 0.17, dev: 0.07, strength: 0 }; Object.assign(s.score.stats, { streak: 5, multiplier: 1.5 }); Object.assign(__ui.view, { speedKmh: 32.4, timeScale: 1, cruise: true }); });
+  await wait(900); await shot('hud-line');
+  await ev(() => { __ui.sim.assist.state.dev = -0.01; __ui.view.timeScale = 4; __ui.ui.event({ type: 'orbit', quality: 0.97, label: 'PERFECT', turns: 1 }); }); await wait(700); await shot('hud-orbit');
+  await wait(1900); await ev(() => __ui.ui.event({ type: 'corner', quality: 0.8 })); await wait(600); await shot('hud-corner');
+  await ev(() => { const s = __ui.sim; for (let x = -42; x < 52; x += 15.6) s.run(x, 145, x, -145); s.pose(20, 60, 0.7); s.patches = [{ x: -44, z: -140, area: 30 }, { x: 14, z: 90, area: 14 }, { x: 40, z: -30, area: 6 }]; s.field.progress = 0.964; __ui.view.timeScale = 1; s.assist.state.dev = 0.02; }); await wait(1900); await ev(() => __ui.ui.event({ type: 'line', quality: 0.95, error: 0.02, streak: 4 })); await wait(300); await shot('hud-end'); console.log('frame ms', await ev(() => __ui.perf()));
+} else await ev(() => { const s = __ui.sim; s.fold(1); for (let x = -42; x < 52; x += 15.6) s.run(x, 145, x, -145); s.implement.targetUnfold = 1; });
+if (want('pause')) { await ev(() => __ui.set('pause')); await wait(900); await shot('pause'); await ev(() => __ui.set('play')); }
+if (want('complete')) { await ev(() => { const im = __ui.sim.implement, ui = __ui.ui, v = __ui.view, go = (x, z) => { im.x = x; im.z = z; ui.frame(v); }; im.working = true; let up = 1; for (let x = -42; x < 52; x += 15.6) { for (let t = 0; t <= 290; t += 1.6) go(x, up > 0 ? 145 - t : t - 145); up = -up; im.working = false; ui.frame(v); im.working = true; } for (const o of __ui.sim.field.def.obstacles) { for (let a = 0; a < 6.4; a += 0.12) go(o.x + Math.cos(a) * 11.5, o.z + Math.sin(a) * 11.5); im.working = false; ui.frame(v); im.working = true; } __ui.sim.finished = true; __ui.sim.field.progress = 1; [0.99, 0.97, 0.96, 0.9].forEach((q) => __ui.ui.event({ type: 'orbit', quality: q })); __ui.ui.event({ type: 'corner', quality: 0.94 }); __ui.set('complete'); }); await wait(900); await shot('complete'); }
+if (want('replay')) { await ev(() => { __ui.view.timeScale = 26; __ui.sim.field.progress = 0.6; __ui.set('replay'); }); await wait(400); await shot('replay'); }
+const over = await ev(() => { const o = []; for (const e of document.querySelectorAll('.fm .show *')) { const r = e.getBoundingClientRect(); if (r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest('svg') && !e.closest('.bar')) o.push(e.className); } return o; });
+console.log(vp, 'errors', h.errors, 'offscreen', over); await h.close();

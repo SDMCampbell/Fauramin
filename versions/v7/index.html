@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fauramin</title>
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#34261f;overscroll-behavior:none;touch-action:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#ui{position:fixed;inset:0;pointer-events:none}
+#fatal{position:fixed;inset:0;display:none;place-items:center;color:#f3e7cf;font:18px/1.5 Georgia,serif;text-align:center;padding:2rem}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Fauramin game view"></canvas>
+<div id="ui"></div>
+<div id="fatal" role="alert">Fauramin needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration switched on.</div>
+<script>window.FAURAMIN_VERSIONS_URL = "../index.html";</script>
+<script src="game.js"></script>
+</body>
+</html>

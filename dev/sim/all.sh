@@ -1,0 +1,2 @@
+cd "$(dirname "$0")/../.."
+for a in "paddock verdant talon16" "paddock verdant ripsaw10" "paddock bluebell featherbed6" "paddock bluebell heritage5" "paddock verdant heritage5" "paddock goliath leviathan24" "paddock rustler talon16" "paddock goliath talon16" "paddock rustler leviathan24" "windrow verdant talon16" "windrow goliath leviathan24" "dogleg verdant talon16" "dogleg bluebell featherbed6"; do node dev/sim/run.mjs $a svg 2>&1 | head -3 & done; wait

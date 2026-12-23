@@ -1,0 +1,3 @@
+// can every field really reach 100%? sim-speed pilot in the shipped build. usage: node dev/fullruns.mjs <field> <tractor> <implement>
+import { open } from '../tools/shot.mjs'; const [f,t,i]=process.argv.slice(2); const h=await open(`/dist/index.html?play&auto=1&field=${f}&tractor=${t}&implement=${i}`,{width:1280,height:800}); await h.page.waitForFunction(()=>window.__game?.mode==='play');
+console.log(f,t,i,await h.page.evaluate(()=>{const g=__game;g.manual(true);g.run(.5);g.fastForward(1500);g.run(.2);const s=g.sim.score.stats;return JSON.stringify({fin:g.sim.finished,p:+g.sim.field.progress.toFixed(4),t:Math.round(g.sim.time),mode:g.mode,line:+(s.lineAccuracy??0).toFixed(2),eff:+(s.efficiency??0).toFixed(2)})}),h.errors.slice(0,2)); await h.close();
