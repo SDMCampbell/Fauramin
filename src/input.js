@@ -27,7 +27,7 @@ function ownedByControl(e) {
 
 export function createInput(target = window) {
   const held = new Set(), subs = new Map(), padWas = {}, off = [];
-  const touch = { steer: 0, throttle: 0, boost: false, held: false, tap: false, speed: null }; // held, tap, speed: simple driving (src/sim/easy.js)
+  const touch = { steer: 0, throttle: 0, boost: false, held: false, tap: false, speed: null, grip: false, slotted: true }; // held to slotted: simple driving (src/sim/easy.js)
   const out = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard' };
   let enabled = true, touchOn = true, boostWas = false, padSkip = true;
   const doc = target.document ?? target.ownerDocument ?? document, win = doc.defaultView ?? window;
@@ -36,7 +36,7 @@ export function createInput(target = window) {
   const fire = (a, v) => { if (enabled || ALWAYS.has(a)) emit(a, v); };
   function device(d) { if (out.device !== d) { out.device = d; emit('device', d); } }
   const has = (k) => { for (const c of held) if (KEYS[c] === k) return true; return false; };
-  function releaseTouch() { touch.steer = touch.throttle = 0; touch.boost = touch.held = touch.tap = false; touch.speed = null; emit('touchrelease'); }
+  function releaseTouch() { touch.steer = touch.throttle = 0; touch.boost = touch.held = touch.tap = touch.grip = false; touch.speed = null; emit('touchrelease'); }
   function releaseAll() { held.clear(); releaseTouch(); padSkip = true; setBoost(false); }
   function setBoost(b) { if (b !== boostWas) { boostWas = b; emit('timelapse', b); } }
 

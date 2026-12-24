@@ -8,10 +8,10 @@
   "run_number": 1,
   "run_start_version": 0,
   "target_version": 6,
-  "last_completed_version": 9,
-  "strongest_version": 9,
+  "last_completed_version": 10,
+  "strongest_version": 10,
   "in_progress_round": null,
-  "next_round_brief": "v9 strongest. Two bars on phones (src/ui/touch.js, src/sim/easy.js): steering jumps to the first finger, speed bar docked bottom left. Ask how it feels on a real phone: which side the speed bar should be on, bar length, and whether a second finger anywhere is taken as speed by accident.",
+  "next_round_brief": "v10 strongest. Slotted lever (src/ui/lever.js). Ask on a real phone: do slots catch when wanted and never by accident, is 1.3 s the right wait, is the wide speed area in the way of a left thumb that wants to steer.",
   "last_cycle_review": "Six rounds across precision scoring, on-field guidance, visual weight, the finish and performance. Biggest differences: held orbits that used to bump the tower now close as clean circles (v1), and chalk marks with a turn-in cue cut simulated edge error from 0.70 m to 0.03 m (v2). Repetitive: adding effects; dust and flecks had to be cut back because they hid the furrows. More ambitious next: give the finished soil a purpose with planting, and make each machine a different way to play.",
   "unverified": [
     "Frame rate on an integrated GPU or a real laptop (only a slowed CPU was simulated, on a strong desktop GPU)",
@@ -19,6 +19,6 @@
     "Real phones, tablets and gamepads (emulated touch only)",
     "How steering, weight and the camera dip feel to a person; human play was simulated with noisy, delayed key presses"
   ],
-  "next_run_starting_brief": "Start from v9 (two bars: steering plus speed). PRIMARY PLATFORM IS PHONES (user, 2026-12-23), portrait first, one finger must be enough. Protect: slide anywhere to steer, automatic till, automatic pace on clear straights, the uncluttered screen, the clip camera, held-thumb circles, chalk marks, the aerial reveal, gear weight in the soil. Always test by pressing Start on the title screen (dev/fromtitle.mjs, dev/phone.mjs): until v8 the steering assist was silently off for anyone who did, because the demo pilot flag stuck. Open questions: (1) real-phone feel, sharpness and frame rate; (2) is automatic pace welcome; (3) prize thresholds for real players. Ambitious direction: planting on the tilled field, using the player's own furrows.",
-  "updated": "2026-12-24T02:58:07.120Z"
+  "next_run_starting_brief": "Start from v10 (steering bar plus slotted speed lever). PRIMARY PLATFORM IS PHONES (user, 2026-12-23), portrait first, one finger must be enough. Protect: slide anywhere to steer, automatic till, automatic pace on clear straights, the uncluttered screen, the clip camera, held-thumb circles, chalk marks, the aerial reveal, gear weight in the soil. Always test by pressing Start on the title screen (dev/fromtitle.mjs, dev/phone.mjs): until v8 the steering assist was silently off for anyone who did, because the demo pilot flag stuck. Open questions: (1) real-phone feel, sharpness and frame rate; (2) is automatic pace welcome; (3) prize thresholds for real players. Ambitious direction: planting on the tilled field, using the player's own furrows.",
+  "updated": "2026-12-24T04:04:41.875Z"
 }

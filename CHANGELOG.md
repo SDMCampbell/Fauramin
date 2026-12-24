@@ -2,6 +2,14 @@
 
 What changed in each version, newest first.
 
+## Version 10: Slot it and leave it
+
+2026-12-23, kept
+
+The speed bar is now a lever with six slots on alternating sides. Push it sideways into one and that speed stays, with no finger on the screen, even through a pause. Let go of it anywhere else and it waits a moment, then goes back to the gold slot, where the tractor sets its own speed. The gold line shows the real speed. A much larger area round the lever now counts as the lever, so a thumb can work the speed without steering. The outlines of both bars are softer.
+
+**Idea tested:** A lever that can be slotted lets players set a speed once and get back to steering, or drive on speed alone.
+
 ## Version 9: Two bars
 
 2026-12-23, kept

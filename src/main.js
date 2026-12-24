@@ -212,7 +212,7 @@ function boot() {
     world.update(info); info.time = s.time; surface.update(info); fx.update(simDt, camera);
     guide.update({ dt: real, sim: s, visible: mode === 'play' && !replay && !pilot && timeScale < 1.5, raised: easyOn() });
     if (sim.field.progress > 0.9 && !replay && mode === 'play') { if ((frameNo & 31) === 0) surface.setHighlight?.(sim.field.remainingPatches()); }
-    ui.frame({ sim: s, speedKmh: Math.abs(v.v) * 3.6, timeScale, paused: mode === 'pause', assist: assistMode, cruise, fps, mode, finale: finT > 0.6, finder: find(s, simDt), easy: easyOn() ? easy : null });
+    ui.frame({ real: mode === 'play' ? real : 0, sim: s, speedKmh: Math.abs(v.v) * 3.6, timeScale, paused: mode === 'pause', assist: assistMode, cruise, fps, mode, finale: finT > 0.6, finder: find(s, simDt), easy: easyOn() ? easy : null });
     audio.frame({ rpm: v.rpm, load: v.load, v: v.v, working: im.working, width: im.def?.width ?? 10, unfolding: Object.values(im.wings).some((w) => w.t > 0.001 && w.t < 0.999), timeScale: mode === 'replay' ? Math.min(timeScale, BOOST) : timeScale, mode });
     renderer.render(scene, camera); frameNo++;
   }

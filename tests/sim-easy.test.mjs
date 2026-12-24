@@ -54,3 +54,8 @@ test('a whole field needs nothing but steering, and replays exactly', () => {
   assert.ok(sim.finished, `progress ${sim.field.progress}`);
   const r = sim.makeReplay(); while (!r.done) { r.step(DT * 50); r.events.length = 0; r.strokes.length = 0; } assert.equal(r.finished, true); assert.equal(r.field.remaining, sim.field.remaining); assert.equal(r.vehicle.x, sim.vehicle.x);
 });
+test('a slotted lever holds its speed with no finger down, through turns too, yet still parks when it is left to drive away', () => {
+  const sim = mk('verdant', 'talon16', 'windrow', 'soft'), e = new Easy(); e.started = true; ready(sim, 20, 120); drive(sim, e, 5, () => ({ speed: 0.4 })); assert.ok(Math.abs(speedMark(sim.vehicle.def, sim.vehicle.v, e.pace) - 0.4) < 0.06);
+  drive(sim, e, 1.5, () => ({ speed: 0.4, steer: 0.5, held: true })); assert.ok(Math.abs(speedMark(sim.vehicle.def, sim.vehicle.v, e.pace) - 0.4) < 0.08);
+  const b = mk('verdant', 'talon16', 'paddock', 'soft'), f = new Easy(); f.started = true; ready(b, 0, 40, Math.PI, false); drive(b, f, 9, () => ({ speed: 0.8 })); assert.ok(f.parked && Math.abs(b.vehicle.v) < 0.05); drive(b, f, 2, () => ({ speed: 0.8, held: true })); assert.ok(b.vehicle.v > 1);
+});

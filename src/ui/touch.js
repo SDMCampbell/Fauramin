@@ -1,10 +1,11 @@
 // On-screen controls, in two layouts.
-//   simple: a steering bar that jumps to the first finger, and a speed bar that stays put. One finger is enough: src/sim/easy.js looks
-//           after the speed, and the till, unless a second finger takes the speed bar.
+//   simple: a steering bar that jumps to the first finger, and a speed lever that stays put (src/ui/lever.js). One finger is enough:
+//           src/sim/easy.js looks after the speed, and the till, until somebody moves the lever.
 //   full  : left thumb on a relative steering wheel; right thumb on a hand throttle that stays where you leave it, a brake that also
 //           knocks the throttle off, and the lower / timelapse buttons. Outlines only, so soil shows through.
 import { h, setText, setClass, setAttr, setVar, clamp } from './dom.js';
-import { speedMark, WORK, STOP } from '../sim/easy.js';
+import { speedMark } from '../sim/easy.js';
+import { Lever, SLOTS, HOME, along, unalong } from './lever.js';
 const RANGE = 92, THUMB = 68; // px of thumb travel for full lock: on the wheel, and anywhere on the screen
 export const touchCurve = (px, range = RANGE) => { const t = clamp(Math.abs(px) - 3, 0, range) / range; return Math.sign(px) * (0.42 * t + 0.58 * t * t); };
 const svg = 'xmlns="http://www.w3.org/2000/svg" aria-hidden="true"';
@@ -31,7 +32,7 @@ function createSimple(input) {
   function draw(d) { dot.style.transform = `translateX(${d.toFixed(1)}px)`; track.style.setProperty('--l', `${-left}px`); track.style.setProperty('--w', `${left + right}px`); }
   /** the bar sits over the thumb, but steps aside rather than cover the speed bar */
   let side = 0, oy = 0;
-  function place() { const r = speed.getBoundingClientRect(), y = oy - 58; side = y > r.top - 16 && y < r.bottom + 16 ? Math.max(0, r.right + 4 - (ox - left - 13)) : 0; track.style.left = `${ox + side}px`; track.style.top = `${oy}px`; }
+  function place() { const r = gate.getBoundingClientRect(), y = oy - 58; side = y > r.top - 16 && y < r.bottom + 16 ? Math.max(0, r.right + 4 - (ox - left - 13)) : 0; track.style.left = `${ox + side}px`; track.style.top = `${oy}px`; }
   function steerDown(e) { id = e.pointerId; zone.setPointerCapture(id); origin(e.clientX); oy = e.clientY; T.held = T.tap = true; put(0); input.fire('thumb'); place(); draw(0); track.classList.add('on'); rest.classList.add('off'); }
   function steerMove(e) {
     let d = e.clientX - ox; const r = d > 0 ? right : left;
@@ -41,23 +42,24 @@ function createSimple(input) {
   }
   function steerUp() { id = null; T.held = false; put(0); track.classList.remove('on'); rest.classList.remove('off'); }
 
-  // Speed: the bar shows how fast she is going, and a finger on it takes over until it lets go. While the first finger is steering, a second one
-  // may slide up or down anywhere, so nobody has to look for the bar. Above the line is forward, below it is reverse.
-  const ZERO = 0.28, SLIP = 10; // where standing still sits on the bar; px a second finger must slide before it counts
-  const knob = h('i'), rail = h('div', { class: 's-rail' }, h('u'), h('em'), h('s'), knob), speed = h('div', { class: 's-speed', 'aria-hidden': 'true' }, tip('M2 8l4-4 4 4'), rail, tip('M2 4l4 4 4-4'));
-  let sid = null, sy = 0, su = 0, live = false, len = 1, shown = 0;
-  const at = (u) => (u < 0 ? ZERO * (1 + u) : ZERO + (1 - ZERO) * u), un = (p) => clamp(p < ZERO ? p / ZERO - 1 : (p - ZERO) / (1 - ZERO), -1, 1);
-  const notch = (u) => (Math.abs(u) < STOP ? 0 : Math.abs(u - WORK) < 0.05 ? WORK : u); // standing still and working speed are easy to find
-  function setSpeed(u) { u = notch(u); if (u !== T.speed && (u === 0 || u === WORK) && T.speed !== null) navigator.vibrate?.(8); T.speed = u; }
-  function speedDown(e, onBar) {
-    sid = e.pointerId; sy = e.clientY; su = shown; live = onBar; const r = rail.getBoundingClientRect(); len = r.height;
-    if (onBar) { const p = (r.bottom - e.clientY) / len; if (Math.abs(p - at(shown)) > 0.16) su = un(p); T.tap = true; setSpeed(su); speed.classList.add('on'); input.fire('thumb'); }
+  // Speed: the gold line shows how fast she is going, the knob is the lever. A wide patch of screen round the bar belongs to it, so a thumb can
+  // work the speed alone without ever steering. While the first finger steers, a second one may slide anywhere, so nobody has to look for the bar.
+  const SLIP = 10, ON = 28; // px a finger elsewhere must slide before it counts; px either side of the rail that count as the bar itself
+  const lever = new Lever(), knob = h('i', {}, h('b')), rail = h('div', { class: 's-rail' }, h('u'), SLOTS.map((s, i) => h('s', { class: `${s.side < 0 ? 'l' : 'r'}${i === HOME ? ' home' : ''}`, style: `bottom:${(along(s.u) * 100).toFixed(1)}%` })), h('em'), knob);
+  const gate = h('div', { class: 's-gate' }, tip('M2 8l4-4 4 4'), rail, tip('M2 4l4 4 4-4')), speed = h('div', { class: 's-speed', 'aria-hidden': 'true' }, gate);
+  let sid = null, sx = 0, sy = 0, live = false, len = 1;
+  function tell() { T.speed = lever.speed; T.grip = lever.grip; T.slotted = lever.slot !== null; }
+  function take(u) { live = true; lever.grab(u); speed.classList.add('on'); tell(); }
+  function speedDown(e, near) {
+    sid = e.pointerId; sx = e.clientX; sy = e.clientY; live = false; const r = rail.getBoundingClientRect(); len = r.height; if (!near) return;
+    // on the bar but well away from the knob: it comes to the finger. Anywhere else nothing changes until the finger slides.
+    const p = (r.bottom - sy) / len, on = Math.abs(sx - (r.left + r.right) / 2) < ON && Math.abs(p - along(lever.u)) > 0.2; take(on ? unalong(p) : undefined); T.tap = true; input.fire('thumb');
   }
   function speedMove(e) {
-    if (!live) { if (Math.abs(e.clientY - sy) < SLIP) return; live = true; sy = e.clientY; su = shown; speed.classList.add('on'); }
-    let p = at(su) - (e.clientY - sy) / len; if (p > 1 || p < 0) { p = clamp(p, 0, 1); su = un(p); sy = e.clientY; } setSpeed(un(p));
+    if (!live) { if (Math.abs(e.clientY - sy) < SLIP) return; take(); }
+    if (lever.move(e.clientX - sx, sy - e.clientY, len)) navigator.vibrate?.(10); sx = e.clientX; sy = e.clientY; tell();
   }
-  function speedUp() { sid = null; live = false; T.speed = null; speed.classList.remove('on'); }
+  function speedUp() { sid = null; live = false; lever.release(); speed.classList.remove('on'); tell(); }
 
   zone.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id === null) steerDown(e); else if (sid === null) { zone.setPointerCapture(e.pointerId); speedDown(e, false); } });
   speed.addEventListener('pointerdown', (e) => { e.preventDefault(); if (sid === null) { speed.setPointerCapture(e.pointerId); speedDown(e, true); } });
@@ -67,11 +69,14 @@ function createSimple(input) {
   }
   return {
     el: h('div', { class: 'simple' }, zone, rest, speed),
-    reset() { steerUp(); speedUp(); },
-    update(easy, v, timeScale) {
-      setClass(speed, 'ready', !!easy?.stalled); shown = easy ? speedMark(v.def, v.v, timeScale) : 0;
-      const a = at(shown), lo = Math.min(a, ZERO);
-      setVar(rail, '--k', at(T.speed ?? shown).toFixed(3)); setVar(rail, '--lo', lo.toFixed(3)); setVar(rail, '--n', (Math.max(a, ZERO) - lo).toFixed(3));
+    /** let go of everything; a slotted lever stays slotted, unless it is a new field */
+    reset(fresh) { steerUp(); speedUp(); if (fresh) lever.reset(); tell(); },
+    update(easy, v, timeScale, dt) {
+      lever.step(dt); tell();
+      setClass(speed, 'ready', !!easy?.stalled); const shown = easy ? speedMark(v.def, v.v, timeScale) : 0;
+      const Z = along(0), a = along(shown), lo = Math.min(a, Z);
+      setVar(rail, '--k', along(lever.u).toFixed(3)); setVar(rail, '--x', `${lever.side * 15}px`); setClass(rail, 'slotted', lever.slot !== null);
+      setVar(rail, '--lo', lo.toFixed(3)); setVar(rail, '--n', (Math.max(a, Z) - lo).toFixed(3));
     },
   };
 }
@@ -122,11 +127,11 @@ function createFull(input) {
 
 export function createTouch(input) {
   const simple = createSimple(input), full = createFull(input), el = h('div', { class: 'touch' }, simple.el, full.el);
-  const reset = () => { simple.reset(); full.reset(); };
-  input.on('touchrelease', reset);
+  const reset = (fresh) => { simple.reset(fresh); full.reset(); };
+  input.on('touchrelease', () => reset());
   return {
     el, reset,
     /** which layout is up; `easy` is the live simple driver, or null */
-    update(im, mode, easy, v, timeScale) { const s = mode !== 'full'; setAttr(simple.el, 'hidden', s ? null : ''); setAttr(full.el, 'hidden', s ? '' : null); if (s) simple.update(easy, v, timeScale); else full.update(im); },
+    update(im, mode, easy, v, timeScale, dt) { const s = mode !== 'full'; setAttr(simple.el, 'hidden', s ? null : ''); setAttr(full.el, 'hidden', s ? '' : null); if (s) simple.update(easy, v, timeScale, dt); else full.update(im); },
   };
 }

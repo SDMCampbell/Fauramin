@@ -1,4 +1,4 @@
-// Simple phone driving. The player only has to steer, and may take the speed with a second finger; everything a farmhand would do without being asked
+// Simple phone driving. The player only has to steer, and may set the speed with a lever; everything a farmhand would do without being asked
 // happens here: pulling away, easing off for tight turns, dropping the till into standing crop and lifting it clear of
 // finished ground, running clear straights faster, and stopping when nobody is steering and the field is behind.
 // It only ever produces ordinary controls and lower / fold presses, so recording and replay need to know nothing about it.
@@ -86,9 +86,9 @@ export class Easy {
     return true;
   }
 
-  /** t: {steer -1..1, held, tap, speed: -1..1 on the speed bar, or null to leave it to the tractor}. Call once per frame with the game time that is about to pass. */
+  /** t: {steer -1..1, held, tap, speed: -1..1 on the speed bar, or null to leave it to the tractor, grip: a finger is on the lever}. Call once per frame with the game time that is about to pass. */
   controls(t, sim, dt) {
-    const o = this.out, im = sim.implement, v = sim.vehicle, hand = t.speed ?? null, touched = t.held || hand !== null || !!t.tap; // tap: a touch that came and went since the last frame still counts
+    const o = this.out, im = sim.implement, v = sim.vehicle, hand = t.speed ?? null, touched = t.held || !!t.grip || !!t.tap; // tap: a touch that came and went since the last frame still counts
     o.throttle = 0; o.brake = 0; o.steer = t.steer; o.analog = true;
     if (sim.finished) { this.pace = 1; o.brake = 1; o.steer = 0; return o; }
     if (!this.started) { if (!touched) { this.pace = 1; return o; } this.started = true; if (im.T > 0 && !im.targetUnfold) sim.toggleFold(); }
