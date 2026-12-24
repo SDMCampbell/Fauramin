@@ -34,7 +34,7 @@ export function createHud(api) {
 
   function build(sim) {
     const m = innerWidth < 700 || innerHeight < 520;
-    if (sim.field && (fdef !== (sim.field.def ?? sim.fieldDef) || m !== small)) { fdef = sim.field.def ?? sim.fieldDef; map = fdef ? new FieldMap(fdef, m ? 96 : 150, innerHeight < 520 ? 150 : m ? 128 : 196) : null; mapSlot.replaceChildren(...(map ? [map.el] : [])); }
+    if (sim.field && (fdef !== (sim.field.def ?? sim.fieldDef) || m !== small)) { fdef = sim.field.def ?? sim.fieldDef; map = fdef ? new FieldMap(fdef, m ? 96 : 150, innerHeight < 520 ? 118 : m ? 128 : 196) : null; mapSlot.replaceChildren(...(map ? [map.el] : [])); }
     if (idef !== sim.implement.def || m !== small) { idef = sim.implement.def; rig = idef ? implementDiagram(idef, m ? 132 : 188, m ? 60 : 74) : null; rigSlot.replaceChildren(...(rig ? [rig.el] : [])); }
     small = m;
   }
@@ -47,15 +47,16 @@ export function createHud(api) {
   const mult = () => { const m = lastStats?.multiplier; return m > 1.01 ? `${+m.toFixed(1)}× streak` : ''; };
   let lastStats = null;
 
-  /** One thumb: say one thing at a time, and only until it has been done. */
-  let held = 0, freed = 0;
+  /** Simple driving: say one thing at a time, and only until it has been done. */
+  let held = 0, freed = 0, sped = 0, cruised = 0;
   function easyHint(e, sim, moving, dt) {
     const T = input.touch; if (sim.finished) return null;
     if (e.stalled) return 'stuck'; if (!e.started) return sim.implement.def?.sections?.some((s) => s.hinge != null) ? 'open' : 'go'; if (e.parked) return 'parked';
     if (!sim.implement.unfolded || !moving) return null;
     if (Math.abs(T.steer) > 0.15) held += dt; if (held > 0.8) mark('slide');
     if (seen.slide && !T.held) freed += dt; if (freed > 2.5) mark('letgo');
-    return !seen.slide && !T.held ? 'slide' : !seen.letgo && T.held && held > 2.5 && Math.abs(T.steer) < 0.15 ? 'letgo' : null;
+    if (T.speed !== null) sped += dt; if (sped > 0.6) mark('speed'); if (seen.slide && sim.implement.working) cruised += dt;
+    return !seen.slide && !T.held ? 'slide' : !seen.letgo && T.held && held > 2.5 && Math.abs(T.steer) < 0.15 ? 'letgo' : !seen.speed && seen.letgo && T.speed === null && cruised > 5 && cruised < 14 ? 'speed' : null;
   }
   function learn(view, sim, speedKmh, dt) {
     const im = sim.implement, open = im.targetUnfold ?? 1, moving = speedKmh > 4;
@@ -84,12 +85,12 @@ export function createHud(api) {
     const dev = input?.device ?? 'keyboard', cap = KEYCAPS[dev]?.[w], caps = cap ? cap.split(' ').map((c) => h('kbd', {}, c)) : [];
     const name = idef?.name ?? 'implement';
     const t = { drive: ['Hold ', ' to pull away', 'Push the throttle up'], unfold: ['Press ', ` to unfold the ${name}`, 'Tap Unfold to open the wings'], lower: ['Press ', ' to drop it in', 'Tap Lower to drop it in'], steer: [cap === 'Stick' ? '' : 'Tap ', ' to trim, hold to turn', 'Slide your left thumb to steer'], lapse: ['Hold ', ' for timelapse', 'Hold Timelapse to speed up'],
-      open: ['', '', `Tap to unfold the ${name}`], go: ['', '', 'Tap to set off'], slide: ['', '', 'Slide a thumb to steer'], letgo: ['', '', 'Let go to run straight'], parked: ['', '', 'Tap to drive on'], stuck: ['', '', 'Hold Back up'] }[w];
+      open: ['', '', `Tap to unfold the ${name}`], go: ['', '', 'Tap to set off'], slide: ['', '', 'Slide a thumb to steer'], letgo: ['', '', 'Let go to run straight'], parked: ['', '', 'Tap to drive on'], speed: ['', '', 'Slide the tall bar for speed'], stuck: ['', '', 'Slide the tall bar down'] }[w];
     prompt.replaceChildren(...(caps.length ? [t[0], ...caps, t[1]] : [t[2]]));
   }
 
   return {
-    el, first: null, reset() { map = null; fdef = null; sayT = 0; say.replaceChildren(); setClass(el, 'talking', false); worked = drove = steered = lapsed = held = freed = 0; hint = null; lastAssist = null; now = 0; gaugeHold = tickT = 0; prior = longest; tick.classList.remove('pop'); touch?.reset(); },
+    el, first: null, reset() { map = null; fdef = null; sayT = 0; say.replaceChildren(); setClass(el, 'talking', false); worked = drove = steered = lapsed = held = freed = sped = cruised = 0; hint = null; lastAssist = null; now = 0; gaugeHold = tickT = 0; prior = longest; tick.classList.remove('pop'); touch?.reset(); },
     releaseTouch() { touch?.reset(); },
     frame(view) {
       const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000); last = t; now += dt;
@@ -120,7 +121,7 @@ export function createHud(api) {
       if (sayT && sayT <= now) { sayT = 0; sayRank = 0; setClass(el, 'talking', false); }
       setClass(el, 'aside', !!view.finale); point(view.finder, dt);
       learn(view, sim, view.speedKmh ?? 0, dt); setClass(el, 'easy', !!view.easy);
-      if (touch) touch.update(im, api.touchMode, view.easy);
+      if (touch) touch.update(im, api.touchMode, view.easy, v, ts);
     },
     event(e) {
       const q = clamp(e.quality ?? 0, 0, 1), t = tier(q); let big = t === 3 && (e.type === 'corner' || (e.type === 'orbit' && fullOrbit(e)));

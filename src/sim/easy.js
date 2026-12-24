@@ -1,4 +1,4 @@
-// One-thumb driving. The player only steers (and can hold Back up); everything a farmhand would do without being asked
+// Simple phone driving. The player only has to steer, and may take the speed with a second finger; everything a farmhand would do without being asked
 // happens here: pulling away, easing off for tight turns, dropping the till into standing crop and lifting it clear of
 // finished ground, running clear straights faster, and stopping when nobody is steering and the field is behind.
 // It only ever produces ordinary controls and lower / fold presses, so recording and replay need to know nothing about it.
@@ -17,8 +17,18 @@ export const EASY_TUNE = {
   ringWait: 0.45,              // s
   lookMax: 80, turnRoom: 8,
   parkWait: 1.4,               // s hands off, outside and heading away, before it stops and waits
+  handPace: 1.5,               // fastest the player's own throttle runs time while the wheel is over and nothing is holding the line
 };
 const E = EASY_TUNE;
+
+// The speed bar, -1..1: full reverse, standing still, working speed at WORK, and on up to the fastest a clear straight runs.
+export const WORK = 0.6, STOP = 0.07;
+/** where a speed (m/s, with time running `pace` times faster) sits on the bar */
+export function speedMark(def, v, pace = 1) {
+  if (v < 0) return Math.max(-1, v / def.reverseSpeed);
+  const s = v / def.workSpeed, fast = s * pace;
+  return fast <= 1 ? fast * WORK : Math.min(1, WORK + (1 - WORK) * (fast - 1) / (E.paceMax - 1));
+}
 
 export class Easy {
   constructor() { this.out = { throttle: 0, steer: 0, brake: 0, boost: false, analog: true }; this.reset(); }
@@ -76,16 +86,20 @@ export class Easy {
     return true;
   }
 
-  /** t: {steer -1..1, held, back, tap}. Call once per frame with the game time that is about to pass. */
+  /** t: {steer -1..1, held, tap, speed: -1..1 on the speed bar, or null to leave it to the tractor}. Call once per frame with the game time that is about to pass. */
   controls(t, sim, dt) {
-    const o = this.out, im = sim.implement, v = sim.vehicle, touched = t.held || t.back || !!t.tap; // tap: a touch that came and went since the last frame still counts
+    const o = this.out, im = sim.implement, v = sim.vehicle, hand = t.speed ?? null, touched = t.held || hand !== null || !!t.tap; // tap: a touch that came and went since the last frame still counts
     o.throttle = 0; o.brake = 0; o.steer = t.steer; o.analog = true;
     if (sim.finished) { this.pace = 1; o.brake = 1; o.steer = 0; return o; }
     if (!this.started) { if (!touched) { this.pace = 1; return o; } this.started = true; if (im.T > 0 && !im.targetUnfold) sim.toggleFold(); }
     this._idle = touched ? 0 : this._idle + dt / this.pace; // real seconds
     if (!im.unfolded) { this.pace = 1; o.brake = Math.abs(v.v) > 0.05 ? 1 : 0; return o; }
     if (dt > 0) this._implement(sim, dt);
-    if (t.back) { o.throttle = -1; this.pace = 1; this.parked = false; this._stall = 0; this.stalled = false; return o; }
+    if (hand !== null && hand < STOP) {
+      this.pace = 1; this.parked = false; this._stall = 0; this.stalled = false;
+      if (hand > -STOP || v.v > 0.05) o.brake = 1; else o.throttle = -clamp((-hand - STOP) / (0.9 - STOP), 0.2, 1);
+      return o;
+    }
 
     // nobody steering and the field is behind us: roll to a stop rather than off across the parish
     this._away = !touched && this._away_(sim) ? this._away + dt : 0;
@@ -96,7 +110,8 @@ export class Easy {
     if ((this._scan -= dt) <= 0) { this._scan = 0.05; this.clear = this._look(sim); }
     const st = sim.assist.state, orbit = st.kind === 'orbit' && st.strength > 0.3, turn = Math.abs(t.steer);
     const near = im.working && !orbit ? 1 - smooth(0, E.nearIn, this.clear) : 0;
-    o.throttle = 1 - (orbit ? 0 : Math.max(E.turnEase * smooth(0.45, 0.95, turn), E.nearEase * near));
+    if (hand !== null) o.throttle = clamp(hand / WORK, 0.12, 1);
+    else o.throttle = 1 - (orbit ? 0 : Math.max(E.turnEase * smooth(0.45, 0.95, turn), E.nearEase * near));
     // a turn the assist is shaping counts as held right over, and full travel is a held key: both are what its forecasts assume
     if (st.turnIn === 1 && turn > 0.5) o.steer = Math.sign(t.steer);
     // lined up on a pole and sliding toward it: a thumb throws the wheel over faster than a key, which would read as a headland
@@ -109,7 +124,8 @@ export class Easy {
     o.analog = Math.abs(o.steer) < 0.999;
 
     const calm = this._idle > E.paceWait && im.working && Math.abs(v.steer) < 0.05 && v.v > 0.6 * v.def.workSpeed * o.throttle;
-    this.pace = calm ? clamp(this.clear / (Math.max(3, v.v) * E.paceT), 1, E.paceMax) : 1;
+    if (hand !== null) this.pace = Math.min(1 + (E.paceMax - 1) * clamp((hand - WORK) / (1 - WORK), 0, 1), turn > 0.3 && !st.engaged ? E.handPace : E.paceMax);
+    else this.pace = calm ? clamp(this.clear / (Math.max(3, v.v) * E.paceT), 1, E.paceMax) : 1;
     // wedged: driving, but not getting anywhere (against a pole the wheels keep turning, so speed alone does not tell)
     if (Math.hypot(v.x - this._sx, v.z - this._sz) > 0.8) { this._sx = v.x; this._sz = v.z; this._stall = 0; } else this._stall += dt;
     this.stalled = this._stall > 1.5;

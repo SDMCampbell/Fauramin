@@ -1,5 +1,5 @@
 // A whole field with ONE THUMB: the simulated player only ever steers (late, shaky, lets go when it looks straight) and
-// may hold Back up when stuck. Pulling away, slowing, lowering, lifting and pace all have to come from src/sim/easy.js.
+// may pull the speed bar down when stuck. Pulling away, slowing, lowering, lifting and pace all have to come from src/sim/easy.js.
 // usage: node dev/feel/thumb.mjs <field> <tractor> <implement> [seeds=2] [assist=soft]
 import { DT, mk } from '../../tests/sim-helpers.mjs';
 import { Easy } from '../../src/sim/easy.js';
@@ -17,7 +17,7 @@ for (let seed = 1; seed <= +seeds; seed++) {
     const aim = rest ? 0 : Math.max(-1, Math.min(1, want + wob)), lim = 7 * F; // a thumb crosses its whole travel in about 0.3 s
     thumb += Math.max(-lim, Math.min(lim, aim - thumb)); const held = !rest || Math.abs(thumb) > 0.02 || !easy.started || easy.parked;
     if (held && !was) touches++; was = held; if (held) touchT += F; if (back) backs += F;
-    const c = easy.controls({ steer: rest ? 0 : thumb, held, back }, sim, F * easy.pace); if (easy.pace > 1.5) fast += F;
+    const c = easy.controls({ steer: rest ? 0 : thumb, held, speed: back ? -1 : null }, sim, F * easy.pace); if (easy.pace > 1.5) fast += F;
     if (process.env.TRACE && real > +process.env.TRACE && Math.round(real / F) % 30 === 0 && real < +process.env.TRACE + 25) console.log(real.toFixed(1), 'x', sim.vehicle.x.toFixed(1), 'z', sim.vehicle.z.toFixed(1), 'v', sim.vehicle.v.toFixed(1), 'yaw', sim.vehicle.yaw.toFixed(2), 'want', want.toFixed(2), 'st', c.steer.toFixed(2), 'thr', c.throttle.toFixed(2), 'low', sim.implement.targetLower, 'park', easy.parked, sim.assist.state.kind, sim.assist.state.strength.toFixed(1), pilot.phase, pilot.idx, pr?.dir, (sim.field.progress * 100).toFixed(2), JSON.stringify(sim.field.remainingPatches().slice(0, 2).map((p) => [p.x | 0, p.z | 0, +p.area.toFixed(1)])));
     { const im = sim.implement, k = !im.working ? 'not working' : held ? 'thumb down' : easy._idle < 0.45 ? 'just let go' : Math.abs(sim.vehicle.steer) > 0.05 ? 'wheel turned' : easy.pace > 1.5 ? 'fast' : easy.clear < 20 ? 'near' : 'slow?'; why[k] = (why[k] ?? 0) + F; }
     acc += F * easy.pace; while (acc >= DT) { acc -= DT; sim.step(c); for (const e of sim.events) { if (e.type === 'lift') lifts++; if (e.type === 'bump') bumps++; if (e.type === 'orbit' && (e.turns ?? 1) > 0.97) orbits.push(e.quality); if (e.type === 'corner') corners.push(e.quality); if (e.type === 'line') lines.push(e.quality); } sim.events.length = 0; sim.strokes.length = 0; }

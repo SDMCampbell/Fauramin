@@ -20,7 +20,7 @@ function run(sim, secs, ctl, each) {
     sim.toggleLower = () => {}; ctl(c, s, t); delete sim.toggleLower; const want = c.steer;
     wob += -wob * DT / 0.6 + 0.05 * Math.sqrt(2 * DT / 0.6) * u.n();
     const aim = want === 0 ? 0 : Math.max(-1, Math.min(1, want + (Math.abs(want) > 0.98 ? 0 : wob))), lim = 7 * DT; thumb += Math.max(-lim, Math.min(lim, aim - thumb));
-    if (f++ % 2 === 0) { const held = Math.abs(thumb) > 0.02; out = { ...easy.controls({ steer: thumb, held, back: false }, s, 2 * DT) }; }
+    if (f++ % 2 === 0) { const held = Math.abs(thumb) > 0.02; out = { ...easy.controls({ steer: thumb, held }, s, 2 * DT) }; }
     Object.assign(c, out);
   }, each);
 }

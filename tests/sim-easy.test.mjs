@@ -1,10 +1,10 @@
 // One-thumb driving (src/sim/easy.js): the player only steers; everything else has to happen by itself.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { DT, mk, ready } from './sim-helpers.mjs';
-import { Easy } from '../src/sim/easy.js'; import { makeAutopilot } from '../src/sim/autopilot.js';
+import { Easy, speedMark, WORK } from '../src/sim/easy.js'; import { makeAutopilot } from '../src/sim/autopilot.js';
 const F = 1 / 60;
-/** run `secs` of real time; touch(t) -> {steer, held, back, tap} */
-function drive(sim, easy, secs, touch, each) { let acc = 0; for (let t = 0; t < secs && !sim.finished; t += F) { const c = easy.controls({ steer: 0, held: false, back: false, ...touch(t) }, sim, F * easy.pace); acc += F * easy.pace; while (acc >= DT) { acc -= DT; sim.step(c); each?.(sim, t); sim.events.length = 0; sim.strokes.length = 0; } } }
+/** run `secs` of real time; touch(t) -> {steer, held, tap, speed} */
+function drive(sim, easy, secs, touch, each) { let acc = 0; for (let t = 0; t < secs && !sim.finished; t += F) { const c = easy.controls({ steer: 0, held: false, speed: null, ...touch(t) }, sim, F * easy.pace); acc += F * easy.pace; while (acc >= DT) { acc -= DT; sim.step(c); each?.(sim, t); sim.events.length = 0; sim.strokes.length = 0; } } }
 
 test('waits for a touch; one quick tap unfolds, drops the till and sets off', () => {
   const sim = mk('verdant', 'talon16', 'paddock', 'soft'), e = new Easy(), z = sim.vehicle.z;
@@ -28,8 +28,18 @@ test('left alone outside the field it stops; a touch sets it off again', () => {
   const sim = mk('verdant', 'talon16', 'paddock', 'soft'), e = new Easy(); e.started = true; ready(sim, 0, 40, Math.PI, false);
   drive(sim, e, 8, () => ({})); assert.ok(e.parked && Math.abs(sim.vehicle.v) < 0.05); drive(sim, e, 2, () => ({ held: true, steer: 1 })); assert.ok(!e.parked && sim.vehicle.v > 1);
 });
-test('Back up brakes, reverses, and lets go again', () => {
-  const sim = mk('goliath', 'talon16', 'paddock', 'soft'), e = new Easy(); e.started = true; ready(sim, 20, 10); drive(sim, e, 2, () => ({})); drive(sim, e, 3.5, () => ({ back: true })); assert.ok(sim.vehicle.v < -1); drive(sim, e, 3, () => ({})); assert.ok(sim.vehicle.v > 1);
+test('the speed bar: down brakes, then reverses; the middle holds still; letting go hands speed back', () => {
+  const sim = mk('goliath', 'talon16', 'paddock', 'soft'), e = new Easy(); e.started = true; ready(sim, 20, 10); drive(sim, e, 2, () => ({})); drive(sim, e, 3.5, () => ({ speed: -1 })); assert.ok(sim.vehicle.v < -1); drive(sim, e, 3, () => ({})); assert.ok(sim.vehicle.v > 1);
+  drive(sim, e, 2.5, () => ({ speed: 0 })); const z = sim.vehicle.z; drive(sim, e, 2, () => ({ speed: 0 })); assert.ok(Math.abs(sim.vehicle.z - z) < 0.02 && !e.stalled); drive(sim, e, 3, () => ({})); assert.ok(sim.vehicle.v > 1);
+});
+test('the speed bar: the tractor settles at the speed the finger points to, slow, working and fast', () => {
+  for (const u of [-0.9, 0.2, 0.4, WORK, 0.8, 1]) {
+    const sim = mk('verdant', 'talon16', 'windrow', 'soft'), e = new Easy(); e.started = true; ready(sim, 20, 120); drive(sim, e, 4, () => ({ speed: u, held: true })); // holding the wheel straight as well
+    const got = speedMark(sim.vehicle.def, sim.vehicle.v, e.pace); assert.ok(Math.abs(got - u) < 0.1, `asked ${u}, got ${got}`);
+  }
+});
+test('flat out, a hard turn that nothing is holding for you brings time back', () => {
+  const sim = mk('verdant', 'talon16', 'windrow', 'off'), e = new Easy(); e.started = true; ready(sim, 20, 120); drive(sim, e, 2, () => ({ speed: 1 })); assert.equal(e.pace, 3); drive(sim, e, 0.2, () => ({ speed: 1, steer: 1, held: true })); assert.ok(e.pace <= 1.5);
 });
 for (const tr of ['verdant', 'bluebell', 'goliath', 'rustler']) for (const rate of [7, 999]) test(`a held thumb closes a circle: ${tr}, ${rate > 99 ? 'flicked' : 'slid'}`, () => {
   for (const ahead of [5, 2, 0]) {

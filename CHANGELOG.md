@@ -2,6 +2,14 @@
 
 What changed in each version, newest first.
 
+## Version 9: Two bars
+
+2026-12-23, kept
+
+A tall speed bar now sits beside the steering bar. Touch anywhere and the steering bar jumps to your thumb, while the speed bar stays put and shows how fast you are going. One finger drives exactly as before. A second finger takes over the speed: up for faster, down to stop and then reverse, and letting go hands it back. It replaces the Back up button.
+
+**Idea tested:** A second finger for speed gives players control of the pace on a phone without making one-finger driving any harder.
+
 ## Version 8: One thumb
 
 2026-12-23, kept

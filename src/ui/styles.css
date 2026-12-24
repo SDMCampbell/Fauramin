@@ -125,15 +125,24 @@
 .t-lever i{position:absolute;left:7px;right:7px;height:26px;bottom:calc(11px + var(--v)*130px);background:var(--gold);border:2px solid var(--soil);border-radius:4px}
 .t-lever span{position:absolute;left:0;right:0;top:-21px;text-align:center;font-size:14px;text-shadow:var(--shadow)}
 
-/* one thumb: nothing on the field but a small track under the thumb, and Back up */
+/* simple driving: a steering bar that jumps to the thumb, and a speed bar that stays in the corner */
 .s-zone{position:absolute;inset:0;touch-action:none;pointer-events:none}.hud.show .s-zone{pointer-events:auto}
 .hud>.icon{z-index:2}
 .s-track{position:absolute;width:0;height:0;opacity:0;transition:opacity .18s;pointer-events:none}.s-track.on{opacity:1;transition-duration:.06s}
 .s-track b{position:absolute;left:calc(var(--l) - 13px);width:calc(var(--w) + 26px);top:-71px;height:26px;border-radius:13px;background:rgba(33,22,16,.55);box-shadow:inset 0 0 0 2px var(--cream)}
 .s-track b:after{content:"";position:absolute;left:calc(12px - var(--l));top:7px;width:2px;height:12px;background:var(--cream)}
 .s-track i{position:absolute;left:-10px;top:-68px;width:20px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--soil)}
-.s-back{position:absolute;left:var(--edge);bottom:max(20px,env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%!important;background:rgba(33,22,16,.6)!important;box-shadow:inset 0 0 0 2.5px var(--cream);display:grid!important;place-content:center;justify-items:center;gap:1px;font:600 13px/1.05 var(--plate)!important;touch-action:none!important}
-.s-back svg{width:22px;display:block}.s-back.on{background:var(--gold)!important;color:var(--soil)!important}.s-back.ready{box-shadow:inset 0 0 0 2.5px var(--cream),0 0 0 4px var(--gold)}
+.simple{--sw:64px;--sh:144px;--sb:max(24px,calc(env(safe-area-inset-bottom) + 8px))}
+.s-speed{position:absolute;left:calc(var(--edge) - 10px);bottom:calc(var(--sb) - 14px);width:var(--sw);padding:14px 0;display:flex;flex-direction:column;align-items:center;touch-action:none;pointer-events:none;color:var(--cream)}.hud.show .s-speed{pointer-events:auto}
+.s-speed:before{content:"";position:absolute;left:calc(50% - 15px);width:30px;top:14px;bottom:14px;border-radius:15px;background:rgba(33,22,16,.6);box-shadow:inset 0 0 0 2px var(--cream)}
+.s-speed>span,.s-rest>span{position:relative;width:12px;height:12px;margin:7px;opacity:.85}.s-speed>span:first-child{margin-bottom:12px}.s-speed>span:last-child{margin-top:12px}.s-speed svg,.s-rest svg{display:block;width:12px}
+.s-rail{position:relative;width:30px;height:var(--sh);--k:.28;--lo:.28;--n:0}
+.s-rail em{position:absolute;left:13px;width:4px;top:0;bottom:0;background:var(--gold);transform-origin:50% 100%;transform:translateY(calc(var(--lo)*-100%)) scaleY(var(--n))}
+.s-rail u,.s-rail s{position:absolute;height:2px;background:var(--cream)}.s-rail u{left:5px;right:5px;bottom:calc(28% - 1px)}.s-rail s{left:10px;right:10px;bottom:calc(71.2% - 1px);opacity:.6}
+.s-rail i{position:absolute;left:5px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--soil);transform:translateY(calc(var(--k)*var(--sh)*-1))}
+.s-speed.on:before{background:rgba(33,22,16,.8);box-shadow:inset 0 0 0 2px var(--cream),0 0 0 3px var(--gold)}.s-speed.ready:before{box-shadow:inset 0 0 0 2px var(--cream),0 0 0 4px var(--gold)}
+.s-rest{position:absolute;left:calc(var(--edge) + var(--sw) + 6px);bottom:var(--sb);width:162px;height:30px;border-radius:15px;display:flex;justify-content:space-between;align-items:center;background:rgba(33,22,16,.6);box-shadow:inset 0 0 0 2px var(--cream);color:var(--cream);pointer-events:none;transition:opacity .2s}.s-rest.off{opacity:0;transition-duration:.06s}
+.s-rest i{width:20px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--soil)}
 .easy .dash-rig,.easy .lamps{display:none}.easy .dash{width:auto!important;padding:5px 12px 6px!important;min-width:0}.easy .dash-row{gap:8px;flex-direction:row-reverse}.easy .dash .num{font-size:24px}.easy .lapse{font-size:16px;line-height:22px;padding:0 6px}.easy .lapse:not(.on){display:none}
 
 /* phones and other narrow windows */
@@ -159,6 +168,7 @@
   .streak{position:absolute;left:126px;top:8px;white-space:nowrap}.left-note{margin-top:0;position:absolute;left:130px;top:44px;white-space:nowrap}.plan .map{margin-top:-2px}
   .touching .dash,.dash{top:max(12px,env(safe-area-inset-top));right:calc(var(--edge) + 56px);bottom:auto;width:150px;padding:7px 9px}.num{font-size:26px}.lapse{font-size:16px;line-height:21px;padding:0 6px}.lamps,.rig-state{display:none}
   .centre{width:260px}.t-lever{height:120px}.t-lever i{bottom:calc(11px + var(--v)*72px)}.t-right{gap:8px}.t-acts{flex-direction:row}.t-zone{height:60%;width:50%}.t-wheel,.t-fold{bottom:max(14px,env(safe-area-inset-bottom))}.t-wheel{width:116px;height:116px}.t-fold{left:calc(var(--edge) + 128px)}
+  .simple{--sh:100px;--sb:max(16px,env(safe-area-inset-bottom))}
   .three .soil{grid-template-columns:190px 250px 1fr;gap:0 26px;padding-top:24px}.fm .col h1{font-size:24px;margin:0}.col{gap:7px}.btn{min-height:42px}.btn.go{min-height:48px}.setting{gap:3px;margin:0}.seg button{min-height:38px}.keys{gap:6px}
   .finish .soil{grid-template-columns:auto 170px 1fr 190px;gap:0 22px;padding-top:24px}.finish .acts{grid-column:auto;flex-direction:column;flex-wrap:nowrap}.rosette svg{width:88px}.fm .award h1{font-size:22px}.stats div{padding:5px 0}.stats dd{font-size:18px}.finish .btn.go{font-size:16px!important}
 }

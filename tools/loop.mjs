@@ -10,7 +10,7 @@ const readState = () => JSON.parse(readFileSync(at('iteration-state.json'), 'utf
 const saveState = (s) => { s.updated = new Date().toISOString(); write('iteration-state.json', JSON.stringify(s, null, 2) + '\n'); };
 const HEAD = '# Changelog\n\nWhat changed in each version, newest first.\n';
 
-export function entry(n, { title, hypothesis, outcome = 'kept', note }, date = new Date().toISOString().slice(0, 10)) {
+export function entry(n, { title, hypothesis, outcome = 'kept', note }, date = new Date().toLocaleDateString('sv')) {
   return `## Version ${n}: ${title}\n\n${date}, ${outcome}\n\n${note}\n${hypothesis ? `\n**Idea tested:** ${hypothesis}\n` : ''}`;
 }
 /** Adds a version's notes at the top, or replaces them if that version is already there. */

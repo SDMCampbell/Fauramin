@@ -7,13 +7,13 @@ const KEYS = [['W S', 'Drive, brake and reverse'], ['A D', 'Steer'], ['F', 'Fold
 const PAD = [['RT LT', 'Drive, brake and reverse'], ['Stick', 'Steer'], ['X', 'Fold or unfold'], ['A', 'Lower or lift'], ['RB', 'Hold for timelapse'], ['B', 'Cruise'], ['Y', 'Camera'], ['Up', 'Steering assist'], ['View', 'Back to the start'], ['L3', 'Sound']];
 const TOUCH = [['Left thumb', 'Slide to steer'], ['Throttle', 'Stays where you leave it'], ['Brake', 'Hold to stop, then reverse'], ['Lower', 'Drop or lift the implement'], ['Timelapse', 'Hold to speed up']];
 
-const THUMB = [['Slide', 'Steer, from anywhere on the screen'], ['Let go', 'Run straight, faster when the way is clear'], ['Back up', 'Hold to stop, then reverse'], ['The till', 'Drops and lifts by itself']];
+const THUMB = [['Slide', 'Steer, from anywhere on the screen'], ['Tall bar', 'Up for faster, down to stop and reverse'], ['Let go', 'Runs straight and sets its own speed'], ['The till', 'Drops and lifts by itself']];
 
 export function createPause(api) {
   const resume = h('button', { type: 'button', class: 'btn go', onclick: () => api.resume() }, 'Resume');
   const restart = armed('Restart field', 'Lose this field?', () => api.restart()), menu = armed('Change machine', 'Leave this field?', () => api.menu());
   const assist = segmented('Steering assist', [['off', 'Off'], ['soft', 'Soft'], ['gps', 'GPS']], (v) => api.setAssist(v));
-  const thumbs = segmented('Controls', [['simple', 'One thumb'], ['full', 'Full']], (v) => { api.setTouchMode?.(v); help(); });
+  const thumbs = segmented('Controls', [['simple', 'Simple'], ['full', 'Full']], (v) => { api.setTouchMode?.(v); help(); });
   const quality = segmented('Graphics', [['low', 'Fast'], ['high', 'Fine']], (v) => { api.setQuality(v); setText(note, 'Graphics change when you next start a field.'); });
   const sound = segmented('Sound', [['on', 'On'], ['off', 'Off']], (v) => api.setMuted(v === 'off'));
   const note = h('p', { class: 'note', role: 'status' }), keys = h('dl', { class: 'keys' });

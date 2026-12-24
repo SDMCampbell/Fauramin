@@ -13,9 +13,9 @@ Open `dist/index.html` in a browser. There is nothing to install.
 | Do this | What happens |
 |---|---|
 | Tap | Unfold the till and set off |
-| Slide a thumb anywhere | Steer |
+| Slide a thumb anywhere | Steer; the steering bar jumps to your thumb |
 | Let go | Run straight, faster when the way is clear |
-| Hold **Back up** | Stop, then reverse |
+| Slide the tall bar | Up for faster, down to stop and then reverse. Let go and the tractor sets its own speed |
 
 The till drops into standing crop and lifts clear of finished ground by itself. For a wheel, throttle and separate buttons, choose Pause → Controls → Full.
 
