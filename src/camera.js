@@ -32,7 +32,7 @@ export class CameraRig {
   }
   cycle() { this.mode = (this.mode + 1) % CAMERA_MODES.length; return CAMERA_MODES[this.mode].id; }
   addZoom(d) { this.zoomT = Math.min(1.7, Math.max(0.45, this.zoomT * Math.exp(d))); }
-  snap(f) { this.yaw = f.yaw; const m = CAMERA_MODES[this.mode].rig(this.aspect ?? 1.6); this.back = m.back; this.up = m.up; this.fov = m.fov; this.pitch = m.pitch; this.zoom = this.zoomT; this.dodge.set(0, 0); }
+  snap(f) { this.yaw = f.look ?? f.yaw; const m = CAMERA_MODES[this.mode].rig(this.aspect ?? 1.6); this.back = m.back; this.up = m.up; this.fov = m.fov; this.pitch = m.pitch; this.zoom = this.zoomT; this.dodge.set(0, 0); }
   // Aerial reveal of the finished field: lift off behind the tractor, frame the whole polygon, drift slowly round it.
   setField(polygon) { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, z] of polygon) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, z); d = Math.max(d, z); } this.bounds = { x: (a + b) / 2, z: (c + d) / 2, hx: (b - a) / 2, hz: (d - c) / 2 }; this.reveal = this.revealT = 0; }
   startReveal() { if (this.revealT) return; this.revealT = 1; this.revealGoal = null; }
@@ -47,7 +47,7 @@ export class CameraRig {
     this.fov = damp(this.fov, m.fov, 0.25, dt); this.pitch = damp(this.pitch, m.pitch, 0.25, dt);
     this.zoom = damp(this.zoom, this.zoomT, 0.12, dt); this.kick = damp(this.kick, boost, 0.3, dt);
     // lag shrinks with time-scale so timelapse keeps the hard lock of the clip
-    this.yaw = this.yaw + wrap(f.yaw - this.yaw) * (1 - Math.exp(-dt / (lag / (1 + boost * 3))));
+    this.yaw = this.yaw + wrap((f.look ?? f.yaw) - this.yaw) * (1 - Math.exp(-dt / (lag / (1 + boost * 3))));
     this.cine = damp(this.cine, this.cineT, 0.9, dt);
     const yaw = this.yaw + this.cine * (0.6 + 0.22 * Math.sin(this.t * 0.09));
     const back = mix(this.back * this.zoom, 19, this.cine), up = mix(this.up * this.zoom, 7, this.cine);

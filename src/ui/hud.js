@@ -6,7 +6,7 @@ import { tier, fullOrbit, streakMark, meanOff } from './moments.js';
 
 const MILE = { 25: 'A quarter done', 50: 'Half the field', 75: 'Three quarters done', 90: 'Nearly there' };
 const ASSIST = { off: 'Assist off', soft: 'Soft assist', gps: 'GPS assist' };
-const KEYCAPS = { keyboard: { drive: 'W', unfold: 'F', lower: 'Space', lapse: 'Shift', steer: 'A D' }, gamepad: { drive: 'RT', unfold: 'X', lower: 'A', lapse: 'RB', steer: 'Stick' }, touch: {} };
+const KEYCAPS = { keyboard: { drive: 'W', unfold: 'F', lower: 'Space', lapse: 'Shift', steer: 'A D', drift: 'E' }, gamepad: { drive: 'RT', unfold: 'X', lower: 'A', lapse: 'RB', steer: 'Stick', drift: 'LB' }, touch: {} };
 
 export function createHud(api) {
   const input = api.input;
@@ -49,6 +49,14 @@ export function createHud(api) {
 
   /** Simple driving: say one thing at a time, and only until it has been done. */
   let held = 0, freed = 0, sped = 0, cruised = 0;
+  // The drift is taught where it is useful: coming up to the end of a pass, with ground still to till on the way back.
+  let endT = 0, taught = 0;
+  function passEnd(sim, dt) {
+    const v = sim.vehicle, f = sim.field, sx = Math.sin(v.yaw), cz = Math.cos(v.yaw);
+    if (seen.drift || taught > 16 || v.v < 3) return false;
+    if (sim.implement.working && worked > 6 && Math.abs(v.steer) < 0.08 && f.inside(v.x, v.z) && !f.inside(v.x - sx * 20, v.z - cz * 20)) endT = 2.5; else endT -= dt;
+    if (endT > 0) taught += dt; return endT > 0;
+  }
   function easyHint(e, sim, moving, dt) {
     const T = input.touch; if (sim.finished) return null;
     if (e.stalled) return 'stuck'; if (!e.started) return sim.implement.def?.sections?.some((s) => s.hinge != null) ? 'open' : 'go'; if (e.parked) return 'parked';
@@ -57,7 +65,7 @@ export function createHud(api) {
     if (seen.slide && !T.held) freed += dt; if (freed > 2.5) mark('letgo');
     if (T.grip && T.speed !== null) sped += dt; if (sped > 0.6) mark('speed'); if (T.slotted && T.speed !== null) mark('slot');
     if (T.speed === 0 && T.slotted && T.held) return 'halt'; if (!seen.slot && T.grip && !T.slotted && sped > 1.2) return 'slot'; if (seen.slide && sim.implement.working) cruised += dt;
-    return !seen.slide && !T.held ? 'slide' : !seen.letgo && T.held && held > 2.5 && Math.abs(T.steer) < 0.15 ? 'letgo' : !seen.speed && seen.letgo && T.speed === null && cruised > 5 && cruised < 14 ? 'speed' : null;
+    return !seen.slide && !T.held ? 'slide' : !seen.letgo && T.held && held > 2.5 && Math.abs(T.steer) < 0.15 ? 'letgo' : seen.letgo && passEnd(sim, dt) ? 'drift' : !seen.speed && seen.letgo && T.speed === null && cruised > 5 && cruised < 14 ? 'speed' : null;
   }
   function learn(view, sim, speedKmh, dt) {
     const im = sim.implement, open = im.targetUnfold ?? 1, moving = speedKmh > 4;
@@ -67,8 +75,10 @@ export function createHud(api) {
     if (im.working && moving) worked += dt;
     if (Math.abs(sim.vehicle.steer ?? 0) > 0.08 && moving) steered += dt; if (steered > 1) mark('steer');
     if (input?.sample && lastScale !== '') lapsed += dt; if (lapsed > 1) mark('lapse');
+    if (Math.abs(sim.vehicle.slide) > 0.4) mark('drift');
     const busy = wing && Object.values(im.wings ?? {}).some((w) => w.t > 0.002 && w.t < 0.998);
-    const want = view.easy ? easyHint(view.easy, sim, moving, dt) : busy ? null : !open && wing ? (seen.unfold && now < 20 ? null : 'unfold') : !(im.targetLower ?? im.working) ? (seen.lower ? null : 'lower') : !seen.drive ? 'drive' : !seen.steer && worked > 3 ? 'steer' : !seen.lapse && worked > 7 ? 'lapse' : null;
+    const want = view.easy ? easyHint(view.easy, sim, moving, dt) : busy ? null : !open && wing ? (seen.unfold && now < 20 ? null : 'unfold') : !(im.targetLower ?? im.working) ? (seen.lower ? null : 'lower') : !seen.drive ? 'drive' : !seen.steer && worked > 3 ? 'steer' : passEnd(sim, dt) ? 'drift' : !seen.lapse && worked > 7 ? 'lapse' : null;
+    if (input) input.touch.coach = want === 'drift';
     const k = want && `${want}/${input?.device ?? 'keyboard'}`;
     if (k !== hint) { hint = k; hintAt = now; renderHint(want); }
     setClass(prompt, 'on', !!want && now - hintAt > (want === 'slide' ? 1 : 0.35) && sayT <= now);
@@ -86,12 +96,12 @@ export function createHud(api) {
     const dev = input?.device ?? 'keyboard', cap = KEYCAPS[dev]?.[w], caps = cap ? cap.split(' ').map((c) => h('kbd', {}, c)) : [];
     const name = idef?.name ?? 'implement';
     const t = { drive: ['Hold ', ' to pull away', 'Push the throttle up'], unfold: ['Press ', ` to unfold the ${name}`, 'Tap Unfold to open the wings'], lower: ['Press ', ' to drop it in', 'Tap Lower to drop it in'], steer: [cap === 'Stick' ? '' : 'Tap ', ' to trim, hold to turn', 'Slide your left thumb to steer'], lapse: ['Hold ', ' for timelapse', 'Hold Timelapse to speed up'],
-      open: ['', '', `Tap to unfold the ${name}`], go: ['', '', 'Tap to set off'], slide: ['', '', 'Slide a thumb to steer'], letgo: ['', '', 'Let go to run straight'], parked: ['', '', 'Tap to drive on'], speed: ['', '', 'Slide the lever for speed'], slot: ['', '', 'Push it into a slot to keep it'], halt: ['', '', 'Slide the lever up to go'], stuck: ['', '', 'Pull the lever down'] }[w];
+      open: ['', '', `Tap to unfold the ${name}`], go: ['', '', 'Tap to set off'], slide: ['', '', 'Slide a thumb to steer'], letgo: ['', '', 'Let go to run straight'], parked: ['', '', 'Tap to drive on'], drift: ['Hold ', ' and steer to drift round', 'Hold Drift and steer round'], speed: ['', '', 'Slide the lever for speed'], slot: ['', '', 'Push it into a slot to keep it'], halt: ['', '', 'Slide the lever up to go'], stuck: ['', '', 'Pull the lever down'] }[w];
     prompt.replaceChildren(...(caps.length ? [t[0], ...caps, t[1]] : [t[2]]));
   }
 
   return {
-    el, first: null, reset() { map = null; fdef = null; sayT = 0; say.replaceChildren(); setClass(el, 'talking', false); worked = drove = steered = lapsed = held = freed = sped = cruised = 0; hint = null; lastAssist = null; now = 0; gaugeHold = tickT = 0; prior = longest; tick.classList.remove('pop'); touch?.reset(true); },
+    el, first: null, reset() { map = null; fdef = null; sayT = 0; say.replaceChildren(); setClass(el, 'talking', false); worked = drove = steered = lapsed = held = freed = sped = cruised = endT = 0; hint = null; lastAssist = null; now = 0; gaugeHold = tickT = 0; prior = longest; tick.classList.remove('pop'); touch?.reset(true); },
     releaseTouch() { touch?.reset(); },
     frame(view) {
       const t = performance.now(), dt = Math.min(0.25, (t - last) / 1000); last = t; now += dt;
@@ -125,7 +135,7 @@ export function createHud(api) {
       if (touch) touch.update(im, api.touchMode, view.easy, v, ts, view.real ?? 0);
     },
     event(e) {
-      const q = clamp(e.quality ?? 0, 0, 1), t = tier(q); let big = t === 3 && (e.type === 'corner' || (e.type === 'orbit' && fullOrbit(e)));
+      const q = clamp(e.quality ?? 0, 0, 1), t = tier(q); let big = t === 3 && (e.type === 'corner' || e.type === 'drift' || (e.type === 'orbit' && fullOrbit(e)));
       if (e.type === 'line') {
         const n = e.streak ?? lastStats?.streak ?? 0, record = prior >= 5 && n === prior + 1; // once, as this streak passes the best you had when it began
         if (record || streakMark(n)) { big = true; speak(record ? 'Your longest streak' : `${n} good lines`, `Last one ${Math.round(meanOff(q) * 100)} cm off, ${mult()}`, { rank: 2, glyph: 'line', lit: t, perfect: t === 3 }); }
@@ -133,6 +143,7 @@ export function createHud(api) {
         if (n > longest) store.set('longest', (longest = n));
         if (t >= 2) mark2(t);
       } else if (e.type === 'corner') { if (t === 3) speak('Square corner', mult(), { rank: 3, glyph: 'corner', perfect: true }); else speak(t === 2 ? 'Tidy corner' : 'Corner filled', '', { rank: 1, glyph: 'corner', lit: t, small: true, ms: 1300 }); }
+      else if (e.type === 'drift') { if (t === 3) speak('Landed it', mult(), { rank: 3, glyph: 'drift', perfect: true }); else if (t === 2) speak('Drift landed', '', { rank: 1, glyph: 'drift', lit: t, small: true, ms: 1400 }); }
       else if (e.type === 'orbit') {
         if (!fullOrbit(e)) { if (t >= 2) mark2(t); }
         else if (t === 3) speak('Perfect orbit', mult(), { rank: 4, glyph: 'orbit', perfect: true, ms: 2300 });

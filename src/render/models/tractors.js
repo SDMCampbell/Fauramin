@@ -265,14 +265,14 @@ export function createTractorModel(def) {
       // roll distance from the pose itself, so timelapse and replay stay in step; ignore teleports
       let ds = 0, dyaw = 0; if (px === px) { ds = -(Math.sin(yaw) * (x - px) + Math.cos(yaw) * (z - pz)); dyaw = Math.atan2(Math.sin(yaw - pyaw), Math.cos(yaw - pyaw)); if (Math.hypot(x - px, z - pz) > 15) ds = dyaw = 0; } px = x; pz = z; pyaw = yaw;
       const slip = 1 / (1 - clamp(num(st.slip), 0, 0.5) * 0.8), steer = num(st.steer), artic = num(st.artic);
-      for (let i = 0; i < B.wheels.length; i++) { const w = B.wheels[i]; let d = ds + dyaw * w.x; if (w.k) d /= Math.max(0.6, Math.cos(steer)); roll[i] = (roll[i] - d * slip / w.R) % (PI * 2); w.o.rotation.x = roll[i]; }
+      for (let i = 0; i < B.wheels.length; i++) { const w = B.wheels[i]; let d = ds + dyaw * w.x; if (w.k) d /= Math.max(0.6, Math.cos(steer)); else if (st.loose && st.hand && !B.front) d *= 0.12; roll[i] = (roll[i] - d * slip / w.R) % (PI * 2); w.o.rotation.x = roll[i]; }
       if (lugs) { trackS[0] -= (ds + dyaw * B.track.x) * slip; trackS[1] -= (ds - dyaw * B.track.x) * slip; placeLugs(); }
       // Ackermann front wheels
       if (Math.abs(steer) > 1e-4) { const R = def.wheelbase / Math.tan(steer); for (const w of B.wheels) if (w.k) w.k.rotation.y = -Math.atan(def.wheelbase / (R - w.x)); } else for (const w of B.wheels) if (w.k) w.k.rotation.y = 0;
       if (B.front) { B.front.obj.rotation.y = -artic; rig.updateRams(); }
       // sprung body: sim attitude plus a soft seat-spring sag under load and engine shake
       const shake = 0.25 + rpm * 0.75, k = 1 + load * 0.8, sagT = -0.012 * load; const h = Math.min(dt, 0.033); sagV += ((sagT - sag) * 160 - sagV * 12) * h; sag += sagV * h; sag = Math.max(-0.1, sag); jpV += (-130 * jp - 9 * jpV) * h; jp += jpV * h; jrV += (-110 * jr - 7 * jrV) * h; jr += jrV * h;
-      const sx = Math.sin(t * 71.3) * 0.0011 * k * shake, sy = Math.sin(t * 83.1 + 1) * 0.0016 * k * shake + sag, sr = Math.sin(t * 59.7 + 2) * 0.0013 * k * shake, pitch = clamp(num(st.pitch) + jp, -0.2, 0.2), rollA = -clamp(num(st.roll), -0.2, 0.2) + jr;
+      const sx = Math.sin(t * 71.3) * 0.0011 * k * shake, sy = Math.sin(t * 83.1 + 1) * 0.0016 * k * shake + sag, sr = Math.sin(t * 59.7 + 2) * 0.0013 * k * shake, pitch = clamp(num(st.pitch) + jp, -0.2, 0.2), rollA = -clamp(num(st.roll) * (1 + 1.3 * Math.abs(num(st.slide))), -0.2, 0.2) + jr;
       B.body.obj.position.set(base.x + sx, base.y + sy, base.z); B.body.obj.rotation.set(pitch, 0, rollA + sr);
       if (B.bodyR) { B.bodyR.obj.position.set(baseR.x, baseR.y + sy * 0.6, baseR.z); B.bodyR.obj.rotation.set(pitch * 0.5, 0, rollA * 0.8 + sr * 0.5); }
       // lamps

@@ -107,6 +107,38 @@ void main(){ gl_FragColor = vec4(vCol * (uSunCol * 0.85 + uSky) * 0.3183, 1.0);
   #include <colorspace_fragment>
 }`;
 
+// Wheel marks: a ring of flat quads laid under each back tyre while she slides with the till up; they fade away on their own.
+const MARK_V = `
+attribute float aBorn, aSide; uniform float uTime; varying float vA, vS; varying vec2 vP;
+void main(){ float age = uTime - aBorn; vA = age < 0.0 ? 0.0 : 1.0 - smoothstep(5.0, 14.0, age); vS = aSide; vP = position.xz; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+const MARK_F = `
+uniform vec3 uSunCol, uSky; varying float vA, vS; varying vec2 vP;
+float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main(){ float r = abs(vS), e = 1.0 - smoothstep(0.7, 1.0, r), g = h(floor(vP * 7.0)), berm = smoothstep(0.55, 0.8, r);
+  vec3 c = mix(vec3(0.20, 0.132, 0.088), vec3(0.05, 0.031, 0.021), berm) * (0.75 + 0.5 * g); // packed smear between two dark ridges
+  gl_FragColor = vec4(c * (uSunCol * 0.8 + uSky) * 0.3183, vA * e * 0.78);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+class Marks {
+  constructor(cap) {
+    this.cap = cap; this.pos = new Float32Array(cap * 12); this.born = new Float32Array(cap * 4).fill(-1e6); this.head = 0; this.until = -1; this.last = [null, null];
+    const side = new Float32Array(cap * 4), ix = new Uint16Array(cap * 6); for (let i = 0; i < cap; i++) { side.set([-1, 1, -1, 1], i * 4); const v = i * 4; ix.set([v, v + 2, v + 1, v + 1, v + 2, v + 3], i * 6); }
+    const g = this.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aBorn', new THREE.BufferAttribute(this.born, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aSide', new THREE.BufferAttribute(side, 1)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+  }
+  build(U) { this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uSunCol: U.uSunCol, uSky: U.uSky }, vertexShader: MARK_V, fragmentShader: MARK_F, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.renderOrder = 2; this.mesh.name = 'fx-marks'; return this; }
+  lift() { this.last[0] = this.last[1] = null; }
+  /** tyre k (0, 1) now stands at x,z; the mark is `half` wide each side, square across the way it moves */
+  lay(k, x, z, half, now) {
+    const l = this.last[k]; if (!l) { this.last[k] = { x, z, nx: 0, nz: 0, ok: false }; return; }
+    const dx = x - l.x, dz = z - l.z, d = Math.hypot(dx, dz); if (d < 0.22) return; if (d > 3) { l.x = x; l.z = z; l.ok = false; return; }
+    const nx = -dz / d * half, nz = dx / d * half, ox = l.ok ? l.nx : nx, oz = l.ok ? l.nz : nz, o = this.head * 12, y = 0.035;
+    this.pos.set([l.x - ox, y, l.z - oz, l.x + ox, y, l.z + oz, x - nx, y, z - nz, x + nx, y, z + nz], o); this.born.fill(now, this.head * 4, this.head * 4 + 4);
+    this.head = (this.head + 1) % this.cap; l.x = x; l.z = z; l.nx = nx; l.nz = nz; l.ok = true; this.until = now + 14; this.geo.attributes.position.needsUpdate = this.geo.attributes.aBorn.needsUpdate = true;
+  }
+  clear() { this.born.fill(-1e6); this.geo.attributes.aBorn.needsUpdate = true; this.until = -1; this.lift(); }
+}
+
 class Pool {
   constructor(base, cap, material, order) {
     this.cap = cap; this.data = new Float32Array(cap * STRIDE); this.buf = new THREE.InstancedInterleavedBuffer(this.data, STRIDE, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
@@ -146,7 +178,8 @@ export function createFx({ scene, quality = 'high' }) {
   const C = { ...U, uPose: { value: new THREE.Vector4(0, 0, 1, 0) }, uSeg: { value: new THREE.Vector4() }, uW: { value: 8 }, uAmp: { value: 0 }, uHeave: { value: 0 }, uRoll: { value: 0 }, uSp: { value: 0.6 }, uTurn: { value: 0 } };
   const strip = new THREE.PlaneGeometry(2, 1, hi ? 260 : 130, hi ? 9 : 6); strip.translate(0, 0.5, 0);
   const curl = new THREE.Mesh(strip, new THREE.ShaderMaterial({ uniforms: C, vertexShader: CURL_V, fragmentShader: CURL_F, side: THREE.DoubleSide })); curl.frustumCulled = false; curl.visible = false; curl.renderOrder = 1; curl.name = 'fx-curl';
-  scene.add(solids.mesh, soft.mesh, birds.mesh, curl);
+  const marks = new Marks(hi ? 700 : 360).build(U); let cS = 0;
+  scene.add(solids.mesh, soft.mesh, birds.mesh, curl, marks.mesh);
   let time = 0, dtLast = 1 / 60, lx = NaN, lz = 0, lyaw = 0, lastSoil = -9, cC = 0, cD = 0, cH = 0, cE = 0, cL = 0, cT = 0, loadS = 0, sunLight = null, hemi = null, looked = 0, eye = null;
   let amp = 0, ampT = 0, turn = 0, heaveAt = -9, liftAt = -9, px = 0, pz = 0, pyaw = 0, pv = 0, pload = 0, pw = 8;
   const shows = Array.from({ length: 6 }, () => ({ kind: '', t: 0, dur: 0, x: 0, z: 0, carry: 0, r: 0, a0: 0, e: null, poly: null, flocks: 0, side: 1, yaw: 0 }));
@@ -214,6 +247,14 @@ export function createFx({ scene, quality = 'high' }) {
       const hard = Math.abs(turn) - 0.22; if (hard > 0 && n) { const o = turn > 0 ? 1 : -1, tip = o > 0 ? segments[n - 1].b : segments[0].a; cT += dtLast * 420 * K * Math.min(1, hard * 1.8) * power; let k = Math.min(cT | 0, 40); cT -= cT | 0;
         while (k-- > 0) { const l = tip - o * rnd() * rnd() * 2.6, s = o * (1.2 + rnd() * 2.8) * power, f = v * (0.1 + rnd() * 0.3), q = rnd() * 0.4; crumb(x + rx * l - fx * q, 0.1, z + rz * l - fz * q, fx * f + rx * s, (2.0 + rnd() * 3.0) * power, fz * f + rz * s, 2.1, 0.5 + rnd() * 0.5); if (rnd() < 0.11) dust(x + rx * tip - fx * 0.5, 0.2, z + rz * tip - fz * 0.5, fx * f + rx * s * 0.8, 0.5 + rnd() * 0.5, fz * f + rz * s * 0.8, 1.2 + rnd() * 1.2, 0.9 + rnd() * 0.8, 0.24 + rnd() * 0.12); } }
     },
+    /** Once per frame. The back tyres ploughing sideways: clods off them and, with the till up, dark marks. v = VehicleSim, hand = brake still held. */
+    skid(x, z, yaw, v, working) {
+      const s = Math.min(1, Math.abs(v.slide) / 0.6), sp = Math.abs(v.v); if (!v.loose || s < 0.15 || sp < 1.2 || dtLast <= 0) { marks.lift(); return; }
+      const cx = Math.cos(yaw), sx = Math.sin(yaw), cr = yaw - v.slide, gx = -Math.sin(cr), gz = -Math.cos(cr), half = v.def.width * 0.5 - 0.35, P = s * Math.min(1, sp / 7);
+      for (let k = 0; k < 2; k++) { const l = k ? half : -half, tx = x + cx * l, tz = z - sx * l; if (!working) marks.lay(k, tx, tz, v.def.drive === 'tracks' ? 0.42 : 0.32, time);
+        cS += dtLast * 190 * K * P; let n = Math.min(cS | 0, 20); cS -= cS | 0; while (n-- > 0) { const f = sp * (0.85 + rnd() * 0.65), a = (rnd() - 0.5) * 3.2, q = rnd(); solids.add(tx + gx * 0.7 + (rnd() - 0.5) * 0.9, 0.12, tz + gz * 0.7 + (rnd() - 0.5) * 0.9, time - rnd() * dtLast, gx * f - gz * a, (1.8 + rnd() * rnd() * 3.4) * P, gz * f + gx * a, 0.7 + rnd() * 0.6, 0.09 + 0.19 * q * q, CRUMB, rnd(), 0.45 + rnd() * 0.75); if (rnd() < 0.05) dust(tx + gx * 0.8, 0.2, tz + gz * 0.8, gx * f * 0.5, 0.35, gz * f * 0.5, 0.9 + rnd() * 0.7, 0.9 + rnd() * 0.7, 0.12 * P); } }
+      if (working) marks.lift();
+    },
     /** Once per frame with the exhaust tip in world space, load 0..1.5 and engine power 0..1. A jump in load barks a dark puff; standing under load only simmers. */
     emitExhaust(x, y, z, load = 0, power = 1) {
       const surge = Math.max(0, load - loadS); loadS += (load - loadS) * Math.min(1, dtLast * 2.2); const hard = Math.min(1, load * 0.5 * power + surge + 0.95 * Math.exp((heaveAt - time) * 3.6)); cE += dtLast * (6 + 30 * hard) * (hi ? 1 : 0.6);
@@ -247,11 +288,11 @@ export function createFx({ scene, quality = 'high' }) {
       for (const s of shows) if (s.t < s.dur) stage(s, dt);
       amp += (ampT - amp) * Math.min(1, dt * (ampT > amp ? 9 : 14)); if (!ampT) turn *= Math.exp(-dt * 6); const h = time - heaveAt; C.uAmp.value = amp; C.uTurn.value = turn; C.uHeave.value = h < 1.4 ? 1.0 * Math.min(1, h / 0.07 + 0.25) * Math.exp(-Math.max(0, h - 0.07) * 4.2) : 0;
       curl.visible = amp > 0.012 || C.uHeave.value > 0.02;
-      U.uTime.value = time; solids.flush(time); soft.flush(time); birds.flush(time);
+      U.uTime.value = time; solids.flush(time); soft.flush(time); birds.flush(time); marks.mesh.visible = time < marks.until;
     },
-    reset() { time = 0; lx = NaN; lastSoil = heaveAt = liftAt = -9; amp = ampT = turn = 0; cC = cD = cH = cE = cL = cT = loadS = 0; for (const s of shows) s.t = s.dur = 0; solids.clear(); soft.clear(); birds.clear(); },
-    stats() { return { solids: solids.high, soft: soft.high, birds: birds.high, drawCalls: 4 }; },
-    dispose() { solids.dispose(); soft.dispose(); birds.dispose(); strip.dispose(); curl.material.dispose(); curl.removeFromParent(); lump.dispose(); quad.dispose(); gull.dispose(); },
+    reset() { time = 0; lx = NaN; lastSoil = heaveAt = liftAt = -9; amp = ampT = turn = 0; cC = cD = cH = cE = cL = cT = loadS = 0; for (const s of shows) s.t = s.dur = 0; solids.clear(); soft.clear(); birds.clear(); marks.clear(); cS = 0; },
+    stats() { return { solids: solids.high, soft: soft.high, birds: birds.high, drawCalls: 5 }; },
+    dispose() { solids.dispose(); soft.dispose(); birds.dispose(); strip.dispose(); curl.material.dispose(); curl.removeFromParent(); lump.dispose(); quad.dispose(); gull.dispose(); marks.geo.dispose(); marks.mesh.material.dispose(); marks.mesh.removeFromParent(); },
   };
   return api;
 }

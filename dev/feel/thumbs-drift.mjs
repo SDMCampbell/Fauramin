@@ -1,0 +1,9 @@
+// 60 drift turns by clumsy thumbs: crooked passes, half steering, the brake let go when the aim is seen turning gold (0.15 to 0.5 s late) or held till she bites.
+import { mk, ready, run, TRACTORS } from '../../tests/sim-helpers.mjs'; import { makeAim, aimRelease } from '../../src/sim/drift.js';
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const KIT = { verdant: 'talon16', bluebell: 'heritage5', goliath: 'leviathan24', rustler: 'ripsaw10' };
+for (const { id } of TRACTORS) for (const mode of ['soft', 'off']) { const off = [], ev = []; for (let n = 0; n < 15; n++) {
+  const s = mk(id, KIT[id], 'windrow', mode), v = s.vehicle, W = s.implement.def.width - 0.1, A = makeAim(); ready(s, 8, 120, (rnd() - 0.5) * 0.1, true); run(s, 5 + rnd() * 2, () => {});
+  const dir = rnd() < 0.5 ? 1 : -1, st = 0.75 + rnd() * 0.25, eye = rnd() < 0.6, lag = 0.15 + rnd() * 0.35, x0 = v.x, z0 = v.z, y0 = v.yaw; let seen = null, done = null;
+  run(s, 14, (c, q, k) => { if (done === null) { c.analog = true; c.steer = st * dir; c.hand = true; if (eye && Math.abs(v.yaw - y0) > 2) { if (v.loose) aimRelease(A, s.field, v, s.implement); if (A.good && seen === null) seen = k; if (seen !== null && k - seen > lag) done = k; } if (s.assist.fit.notch > 0 && s.assist.fit.notch < 1 - lag) done = k; if (k > 9 || (mode === 'off' && Math.abs(v.yaw - y0) > 3.05)) done = k; } else { c.steer = 0; c.hand = false; } }, () => { for (const e of s.events) if (e.type === 'drift') ev.push(e.quality); });
+  off.push(((v.x - x0) * Math.cos(y0) - (v.z - z0) * Math.sin(y0)) * dir - W); }
+  const a = off.map(Math.abs).sort((p, q) => p - q); console.log(id.padEnd(9), mode.padEnd(5), 'landed within 0.3 m:', a.filter((x) => x < 0.3).length, '/ 15   median', a[7].toFixed(2), ' worst', a[14].toFixed(2), '  moments', ev.length, 'mean quality', (ev.reduce((p, q) => p + q, 0) / (ev.length || 1)).toFixed(2)); }

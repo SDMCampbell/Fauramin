@@ -15,7 +15,7 @@ import { createInput } from './input.js';
 import { createAudio } from './audio/index.js';
 import { CameraRig } from './camera.js';
 
-const DT = 1 / 120, BOOST = 4, BOOST_HAND = 1.25, HAND_LINGER = 0.35, REPLAY_SECONDS = 24;
+const SLIDE_VIEW = 0.72, DT = 1 / 120, BOOST = 4, BOOST_HAND = 1.25, HAND_LINGER = 0.35, REPLAY_SECONDS = 24;
 const params = new URLSearchParams(location.search);
 const byId = (l, id) => l.find((e) => e.id === id) ?? l[0];
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('fauramin.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('fauramin.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
@@ -37,7 +37,7 @@ function boot() {
   let scene, world, surface, fx, guide, tractor, impl, sim, pilot = null, replay = null;
   let mode = 'title', acc = 0, time = 0, timeScale = 1, cruise = false, handT = 0, fps = 60, pixelRatio = 1, slow = 0, manual = false, forced = null;
   let frameNo = 0, inset = 0; const exhaust = new THREE.Vector3();
-  const focus = { x: 0, z: 0, yaw: 0, v: 0 };
+  const focus = { x: 0, z: 0, yaw: 0, v: 0, look: 0 };
   let finT = -1; const finder = { on: false, seen: false, id: null, idle: 0, area: 0, dist: 0, angle: 0, sx: 0.5, sy: 0.5, p: new THREE.Vector3(), v: new THREE.Vector3() };
 
   function disposeStage() { for (const o of [surface, world, tractor, impl, fx, guide]) o?.dispose?.(); }
@@ -130,11 +130,11 @@ function boot() {
   input.on('zoom', (d) => { if (mode === 'play' || mode === 'replay') rig.addZoom(d); });
   addEventListener('blur', () => { if (mode === 'play' && !manual) api.pause(); });
 
-  const ctl = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false };
+  const ctl = { throttle: 0, steer: 0, brake: 0, hand: false, boost: false, analog: false };
   function readControls(dt) {
     ctl.pilot = false; // the title screen's demo driver sets this; left on, it would switch the steering assist off for the player
-    if (forced) return Object.assign(ctl, { throttle: 0, steer: 0, brake: 0, boost: false, analog: false }, forced);
-    if (pilot && !replay) return Object.assign(ctl, { boost: false, brake: 0, analog: true }, pilot.controls(dt));
+    if (forced) return Object.assign(ctl, { throttle: 0, steer: 0, brake: 0, hand: false, boost: false, analog: false }, forced);
+    if (pilot && !replay) return Object.assign(ctl, { boost: false, hand: false, brake: 0, analog: true }, pilot.controls(dt));
     if (easyOn()) { input.sample(); cruise = false; Object.assign(ctl, easy.controls(input.touch, sim, dt)); input.touch.tap = false; return ctl; }
     const s = input.sample(); Object.assign(ctl, s);
     if (cruise) { if (s.throttle < -0.1 || s.brake > 0.1) cruise = false; else ctl.throttle = 1; }
@@ -149,7 +149,7 @@ function boot() {
       // Timelapse eases to near real time while the wheel is really in the player's hands (at 4x a normal reaction is four times as late),
       // and runs on at full pace on straights and once the assist holds the line or the ring.
       const c = readControls(real * timeScale); handT = Math.abs(c.steer) > 0.3 && !sim.assist.state.engaged ? HAND_LINGER : handT - real;
-      target = easyOn() ? easy.pace : c.boost ? (handT > 0 ? BOOST_HAND : BOOST) : 1;
+      target = easyOn() ? easy.pace : c.boost && !sim.vehicle.loose ? (handT > 0 ? BOOST_HAND : BOOST) : 1;
     }
     timeScale = lerp(timeScale, target, 1 - Math.exp(-real / (target < timeScale ? 0.09 : 0.18)));
     acc += real * timeScale;
@@ -167,6 +167,13 @@ function boot() {
     if (e.type === 'lower') { rig.thump(0.55 * k); tractor.jolt(0.95 * k, 0.42 * k); }
     else if (e.type === 'lift') { rig.thump(-0.12 * k); tractor.jolt(-0.3 * k, -0.25 * k); }
     else if (e.type === 'wing-down') { const side = e.section[0] === 'R' ? 1 : -1, a = k * Math.min(1.2, 0.5 + (e.speed ?? 1) * 0.25); rig.thump(0.4 * a); tractor.jolt(0.35 * a, 0, side * 0.3 * a); impl.jolt(side * 0.5 * a, 0.5 * a); }
+  }
+  // the slide seen in the body: she rocks away as the tail lets go and drops back square with a thud when the tyres bite
+  let wasOut = 0;
+  function skidFeel(v) {
+    const out = v.loose && Math.abs(v.slide) > 0.2 ? Math.sign(v.slide) : 0; if (out === wasOut) return;
+    if (mode === 'play' || mode === 'replay') { if (out) { tractor.jolt(0.12, 0.1, -out * 0.55); rig.thump(0.12); } else { tractor.jolt(0.45, -0.3, wasOut * 0.4); rig.thump(0.3); if (!replay) audio.event({ type: 'bite', speed: v.v }); } }
+    wasOut = out;
   }
   // Where a perfect moment shows: round the pole's ring, or along the two edges that meet in the corner, plus the bar end that did it.
   function momentOpts(e, s) {
@@ -187,7 +194,7 @@ function boot() {
     else if (e.type === 'lift') fx.burst('lift', im.x, im.z);
     else if (e.type === 'wing-down') { const w = im.def.sections.find((q) => q.id === e.section); if (w) fx.burst('shake', im.x, im.z, { yaw: im.yaw, a: w.a, b: w.b }); }
     else if (e.type === 'bump') rig.thump(Math.min(1, e.speed / 6));
-    else if ((e.type === 'corner' || e.type === 'orbit') && e.quality > 0.85) fx.burst('perfect', e.x, e.z, momentOpts(e, s));
+    else if ((e.type === 'corner' || e.type === 'orbit' || e.type === 'drift') && e.quality > 0.85) fx.burst('perfect', e.x, e.z, momentOpts(e, s));
     else if (e.type === 'complete' && !replay) { surface.syncFromSim?.(); fx.burst('complete', s.vehicle.x, s.vehicle.z, { polygon: sim.fieldDef.polygon }); surface.setHighlight?.(null); finT = 0; }
   }
 
@@ -196,6 +203,8 @@ function boot() {
     if (mode !== 'pause' && mode !== 'complete') advance(real);
     const s = active(), v = s.vehicle, im = s.implement, a = Math.min(1, acc / DT), p = v.prev ?? v, q = im.prev ?? im;
     focus.x = lerp(p.x, v.x, a); focus.z = lerp(p.z, v.z, a); focus.yaw = lerpAngle(p.yaw, v.yaw, a); focus.v = v.v;
+    // in a slide the camera stays mostly with the way she is going, so you see her hang sideways
+    focus.look = focus.yaw - SLIDE_VIEW * lerp(p.slide ?? 0, v.slide ?? 0, a);
     tractor.group.position.set(focus.x, 0, focus.z); tractor.group.rotation.y = focus.yaw;
     const ix = lerp(q.x, im.x, a), iz = lerp(q.z, im.z, a), iyaw = lerpAngle(q.yaw, im.yaw, a);
     impl.group.position.set(ix, 0, iz); impl.group.rotation.y = iyaw;
@@ -207,13 +216,14 @@ function boot() {
     if (inset > 1) camera.setViewOffset(innerWidth, innerHeight, 0, inset / 2, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
     fx.pose(ix, iz, iyaw, v.v, v.load, im); // r3: curl, lift crumbs
     if (im.working) fx.emitSoil(ix, iz, iyaw, im.def?.width ?? 10, v.v, im.segments(), freshShare(s));
+    fx.skid(focus.x, focus.z, focus.yaw, v, im.working); skidFeel(v);
     if (tractor.exhaustPoint) { tractor.exhaustPoint(exhaust); fx.emitExhaust(exhaust.x, exhaust.y, exhaust.z, v.load, v.power); }
     const info = { dt: simDt, time, camera, focus };
     world.update(info); info.time = s.time; surface.update(info); fx.update(simDt, camera);
     guide.update({ dt: real, sim: s, visible: mode === 'play' && !replay && !pilot && timeScale < 1.5, raised: easyOn() });
     if (sim.field.progress > 0.9 && !replay && mode === 'play') { if ((frameNo & 31) === 0) surface.setHighlight?.(sim.field.remainingPatches()); }
     ui.frame({ real: mode === 'play' ? real : 0, sim: s, speedKmh: Math.abs(v.v) * 3.6, timeScale, paused: mode === 'pause', assist: assistMode, cruise, fps, mode, finale: finT > 0.6, finder: find(s, simDt), easy: easyOn() ? easy : null });
-    audio.frame({ rpm: v.rpm, load: v.load, v: v.v, working: im.working, width: im.def?.width ?? 10, unfolding: Object.values(im.wings).some((w) => w.t > 0.001 && w.t < 0.999), timeScale: mode === 'replay' ? Math.min(timeScale, BOOST) : timeScale, mode });
+    audio.frame({ rpm: v.rpm, load: v.load, v: v.v, working: im.working, width: im.def?.width ?? 10, slide: v.loose ? Math.min(1, Math.abs(v.slide) / 0.7) : 0, tracks: v.def.drive === 'tracks', unfolding: Object.values(im.wings).some((w) => w.t > 0.001 && w.t < 0.999), timeScale: mode === 'replay' ? Math.min(timeScale, BOOST) : timeScale, mode });
     renderer.render(scene, camera); frameNo++;
   }
   function resize() {

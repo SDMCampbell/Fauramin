@@ -13,6 +13,7 @@ export class Collider {
     if (this._cool > 0) this._cool -= dt;
     let hit = false, hitSpeed = 0, hx = 0, hz = 0;
     const yaw = vehicle.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const go = vehicle.course, gx = -Math.sin(go), gz = -Math.cos(go); // which way she is moving: not where the nose points, in a slide
     const br = d.width * 0.5, front = d.wheelbase + d.frontOverhang - br, back = Math.min(0, br - d.rearAxleToHitch);
     for (let i = 0; i < obs.length; i++) {
       const o = obs[i];
@@ -26,7 +27,7 @@ export class Collider {
         if (pen > 0 && dist > 1e-6) {
           const ux = nx / dist, uz = nz / dist;
           vehicle.x += ux * pen; vehicle.z += uz * pen;
-          const closing = -(fx * ux + fz * uz) * vehicle.v;
+          const closing = -(gx * ux + gz * uz) * vehicle.v;
           // steer the nose away: lever = t along the body
           const tang = t * (fz * ux - fx * uz); // d(contact)/dyaw . n : turn the nose away
           if (Math.abs(tang) > 0.5) vehicle.yaw += clamp((0.3 * pen) / tang, -0.02, 0.02);
@@ -52,7 +53,7 @@ export class Collider {
         // velocity of the contact point
         const lx = cx - vehicle.x, lz = cz - vehicle.z;
         const w = vehicle.yawRate;
-        const vx = fx * vehicle.v + w * lz, vz = fz * vehicle.v - w * lx; // yaw+ (left) rotates (x,z) -> v = w * (z, -x)
+        const vx = gx * vehicle.v + w * lz, vz = gz * vehicle.v - w * lx; // yaw+ (left) rotates (x,z) -> v = w * (z, -x)
         const closing = -(vx * ux + vz * uz);
         // share: rotate about the axle (hooked wing swings the tractor) + translate the rest
         const tang = lz * ux - lx * uz; // d(contact)/dyaw . n
@@ -76,7 +77,7 @@ export class Collider {
     if (ox !== 0 || oz !== 0) {
       const k = 1 - Math.exp(-5 * dt), depth = Math.hypot(ox, oz);
       vehicle.x += ox * k; vehicle.z += oz * k;
-      const outward = -(fx * ox + fz * oz) / depth * Math.sign(vehicle.v || 1); // >0 when still heading out
+      const outward = -(gx * ox + gz * oz) / depth * Math.sign(vehicle.v || 1); // >0 when still heading out
       if (outward > 0) vehicle.v *= Math.max(0, 1 - Math.min(1, depth / 4) * 5 * dt * outward);
     }
   }

@@ -3,11 +3,11 @@ import { shelf, armed, segmented } from './shelf.js';
 import { FieldMap } from './fieldmap.js';
 import { rosette } from './drawings.js';
 
-const KEYS = [['W S', 'Drive, brake and reverse'], ['A D', 'Steer'], ['F', 'Fold or unfold'], ['Space', 'Lower or lift'], ['Shift', 'Hold for timelapse'], ['X', 'Cruise'], ['C', 'Camera'], ['G', 'Steering assist'], ['R', 'Back to the start'], ['M', 'Sound']];
-const PAD = [['RT LT', 'Drive, brake and reverse'], ['Stick', 'Steer'], ['X', 'Fold or unfold'], ['A', 'Lower or lift'], ['RB', 'Hold for timelapse'], ['B', 'Cruise'], ['Y', 'Camera'], ['Up', 'Steering assist'], ['View', 'Back to the start'], ['L3', 'Sound']];
-const TOUCH = [['Left thumb', 'Slide to steer'], ['Throttle', 'Stays where you leave it'], ['Brake', 'Hold to stop, then reverse'], ['Lower', 'Drop or lift the implement'], ['Timelapse', 'Hold to speed up']];
+const KEYS = [['W S', 'Drive, brake and reverse'], ['A D', 'Steer'], ['F', 'Fold or unfold'], ['Space', 'Lower or lift'], ['Shift', 'Hold for timelapse'], ['E', 'Hold to drift'], ['X', 'Cruise'], ['C', 'Camera'], ['G', 'Steering assist'], ['R', 'Back to the start'], ['M', 'Sound']];
+const PAD = [['RT LT', 'Drive, brake and reverse'], ['Stick', 'Steer'], ['X', 'Fold or unfold'], ['A', 'Lower or lift'], ['RB', 'Hold for timelapse'], ['LB', 'Hold to drift'], ['B', 'Cruise'], ['Y', 'Camera'], ['Up', 'Steering assist'], ['View', 'Back to the start'], ['L3', 'Sound']];
+const TOUCH = [['Left thumb', 'Slide to steer'], ['Throttle', 'Stays where you leave it'], ['Brake', 'Hold to stop, then reverse'], ['Lower', 'Drop or lift the implement'], ['Drift', 'Hold it and steer'], ['Timelapse', 'Hold to speed up']];
 
-const THUMB = [['Slide', 'Steer, from anywhere on the screen'], ['Lever', 'Up for faster, down to stop and reverse'], ['Slots', 'Push the lever sideways to keep a speed'], ['Let go', 'Runs straight at its own speed'], ['The till', 'Drops and lifts by itself']];
+const THUMB = [['Slide', 'Steer, from anywhere on the screen'], ['Lever', 'Up for faster, down to stop and reverse'], ['Slots', 'Push the lever sideways to keep a speed'], ['Drift', 'Hold it and steer. Let go to grip'], ['Let go', 'Runs straight at its own speed'], ['The till', 'Drops and lifts by itself']];
 
 export function createPause(api) {
   const resume = h('button', { type: 'button', class: 'btn go', onclick: () => api.resume() }, 'Resume');
@@ -56,6 +56,7 @@ export function createComplete(api) {
     const i = api.fields.findIndex((f) => f.id === fdef.id), nf = api.fields[(i + 1) % api.fields.length]; nextId = nf.id; setText(next, `Next: ${nf.name}`);
     const bestOrbits = [...run.orbits].sort((a, b) => b - a).slice(0, 3), nO = Math.max(count(s.orbits), run.orbits.length), nC = Math.max(count(s.corners), run.corners.length);
     const rows = [['Time', clock(s.time ?? sim?.time)], ['Line accuracy', pc(frac(s.lineAccuracy))], ['Efficiency', pc(frac(s.efficiency))], ['Overlap', s.overlapArea == null ? 'n/a' : `${(s.overlapArea / 1e4).toFixed(2)} ha`], ['Corners', String(nC)], [bestOrbits.length ? 'Best orbits' : 'Orbits', bestOrbits.length ? [pc(bestOrbits[0]), ...bestOrbits.slice(1).map((q) => h('span', { class: 'extra' }, `  ${pc(q)}`))] : String(nO)]];
+    if (count(s.drifts)) rows.push(['Drifts landed', String(count(s.drifts))]);
     stats.replaceChildren(...rows.map(([k, v]) => h('div', {}, h('dt', {}, k), h('dd', {}, v))));
     if (sim?.field?.state) { const m = new FieldMap(fdef, ...(innerWidth < 700 ? [84, 118] : innerHeight < 520 ? [130, 190] : [230, 210])); m.refresh(sim.field); if (run.track.length > 2) m.passes(run.track, idef?.width ?? 8); m.markers(null, null, 0, ''); plot.replaceChildren(m.el); }
   } };

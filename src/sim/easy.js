@@ -31,13 +31,13 @@ export function speedMark(def, v, pace = 1) {
 }
 
 export class Easy {
-  constructor() { this.out = { throttle: 0, steer: 0, brake: 0, boost: false, analog: true }; this.reset(); }
+  constructor() { this.out = { throttle: 0, steer: 0, brake: 0, boost: false, hand: false, analog: true }; this.reset(); }
   reset() { this.started = false; this.parked = false; this.pace = 1; this.clear = 0; this.stalled = false; this._idle = 0; this._away = 0; this._lift = 0; this._stall = 0; this._slide = 0; this._sx = 0; this._sz = 0; this._scan = 0; }
 
   /** standing crop under the bar once it has moved on `s` metres: share of the bar's width, 0..1 */
   _crop(sim, s) {
     const v = sim.vehicle, im = sim.implement, seg = im.flatSegments(), a = seg[0].a, b = seg[seg.length - 1].b;
-    const k = v.kappa * 0.6, yaw = im.yaw - k * s, mid = im.yaw - k * s * 0.5; // the turn is assumed to be easing out
+    const k = v.kappa * 0.6, yaw = im.yaw - k * s, mid = im.yaw - v.slide - k * s * 0.5; // the turn is assumed to be easing out
     const x = im.x - Math.sin(mid) * s, z = im.z - Math.cos(mid) * s, rx = Math.cos(yaw), rz = -Math.sin(yaw), n = Math.max(4, Math.round((b - a) / 0.5));
     let hit = 0;
     for (let i = 0; i < n; i++) { const u = a + 0.3 + ((b - a - 0.6) * i) / (n - 1); if (sim.field.stateAt(x + rx * u, z + rz * u) === UNTILLED) hit++; }
@@ -86,10 +86,10 @@ export class Easy {
     return true;
   }
 
-  /** t: {steer -1..1, held, tap, speed: -1..1 on the speed bar, or null to leave it to the tractor, grip: a finger is on the lever}. Call once per frame with the game time that is about to pass. */
+  /** t: {steer -1..1, held, tap, speed: -1..1 on the speed bar, or null to leave it to the tractor, grip: a finger is on the lever, hand: the e-brake is held}. Call once per frame with the game time that is about to pass. */
   controls(t, sim, dt) {
-    const o = this.out, im = sim.implement, v = sim.vehicle, hand = t.speed ?? null, touched = t.held || !!t.grip || !!t.tap; // tap: a touch that came and went since the last frame still counts
-    o.throttle = 0; o.brake = 0; o.steer = t.steer; o.analog = true;
+    const o = this.out, im = sim.implement, v = sim.vehicle, hand = t.speed ?? null, drift = !!t.hand, touched = t.held || !!t.grip || !!t.tap || drift; // tap: a touch that came and went since the last frame still counts
+    o.throttle = 0; o.brake = 0; o.steer = t.steer; o.analog = true; o.hand = false;
     if (sim.finished) { this.pace = 1; o.brake = 1; o.steer = 0; return o; }
     if (!this.started) { if (!touched) { this.pace = 1; return o; } this.started = true; if (im.T > 0 && !im.targetUnfold) sim.toggleFold(); }
     this._idle = touched ? 0 : this._idle + dt / this.pace; // real seconds
@@ -106,6 +106,9 @@ export class Easy {
     if (touched) this.parked = false; else if (this._away > E.parkWait) this.parked = true;
     if (this.parked) { this.pace = 1; o.brake = 0.5; return o; }
     if (v.v < 0.2 && im.targetLower && im.lower < 0.9) { this.pace = 1; return o; } // let it bite before pulling away
+
+    // sliding: her power stays on, time runs true, and the wheel is entirely the driver's
+    o.hand = drift; if (drift || v.loose) { this.pace = 1; this._idle = this._slide = this._stall = 0; this.stalled = false; o.throttle = hand !== null ? clamp(hand / WORK, 0.12, 1) : 1; return o; }
 
     if ((this._scan -= dt) <= 0) { this._scan = 0.05; this.clear = this._look(sim); }
     const st = sim.assist.state, orbit = st.kind === 'orbit' && st.strength > 0.3, turn = Math.abs(t.steer);

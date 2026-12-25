@@ -32,12 +32,14 @@ export function createAudio(opts = {}) {
     const tearG = gain(0, soil), tear = filt('lowpass', 1500, 0.4, filt('highpass', 170, 0.4, tearG)), crumb = loop(crumbs, tear);
     const ripG = gain(0, soil), rip = filt('bandpass', 620, 0.7, ripG); loop(pink, rip, 0.6);
     const strawG = gain(0, soil), straw = filt('bandpass', 4300, 0.6, strawG); loop(white, straw, 0.9);
+    /* sliding tyres: a low shuddering scrape with grit over it */
+    const skidG = gain(0, soil), skid = filt('bandpass', 240, 1.1, skidG), gritG = gain(0, soil), grit = filt('bandpass', 1500, 0.8, gritG), chat = ctx.createOscillator(), chatG = gain(0, null); loop(brown, skid, 1.3); loop(crumbs, grit, 0.7); chat.type = 'triangle'; chat.frequency.value = 17; chat.connect(chatG); chatG.connect(skidG.gain); chat.start();
     /* hydraulics: gear pump teeth plus valve hiss */
     const pumpG = gain(0, hyd), pumpF = filt('bandpass', 520, 1.3, pumpG), pump = [1, 2.004, 3.01].map((m, i) => { const o = ctx.createOscillator(); o.type = i ? 'triangle' : 'sawtooth'; o.frequency.value = 220 * m; o.connect(gain([0.5, 0.45, 0.2][i], pumpF)); o.start(); return { o, m }; }), hissG = gain(0, hyd), hiss = filt('bandpass', 2900, 1.2, hissG); loop(white, hiss, 1.4);
     /* wind */
     const windG = gain(0, amb), wind = filt('lowpass', 420, 0.3, filt('highpass', 90, 0.4, windG)); loop(pink, wind, 2);
     const leafG = gain(0, amb); loop(pink, filt('bandpass', 2600, 0.5, leafG), 0.3);
-    G = { master, engine, tone, chest, layers, whG, whistle, whB, intakeG, intake, rumG, rum, tearG, tear, crumb, ripG, rip, strawG, pumpG, pumpF, pump, hissG, windG, wind, leafG, fx, bells, amb, white, pink };
+    G = { master, engine, tone, chest, layers, whG, whistle, whB, intakeG, intake, rumG, rum, tearG, tear, crumb, ripG, rip, strawG, skidG, skid, gritG, grit, chat, chatG, pumpG, pumpF, pump, hissG, windG, wind, leafG, fx, bells, amb, white, pink };
     master.gain.setTargetAtTime(muted ? 0 : 0.56, ctx.currentTime, 0.25); nextBird = ctx.currentTime + 1.5;
   }
 
@@ -60,6 +62,7 @@ export function createAudio(opts = {}) {
       if (kind === 'line' && streakMark(streak)) { [0, 2, 4].forEach((d, k) => bar(t + k * 0.085, note(d + 2), 0.75)); bar(t + 0.27, note(7), 0.5, 1.3); return; }
       if (r >= 2 && t - lastNote > 0.9) { lastNote = t; bar(t, note(step++ % 5), r === 3 ? 0.26 : 0.17, 0.4); } return;
     }
+    if (kind === 'drift') { if (r < 2) return; tone(G.bells, t, note(0) / 2, 0.16, 0.3, { to: note(2), glide: 0.16, type: 'triangle', a: 0.02 }); bar(t + 0.17, note(4), r === 3 ? 1 : 0.5); if (r === 3) bar(t + 0.3, note(7), 0.6, 1.3); return; }
     if (!r) return; const i = Math.min(4, Math.floor(streak / 5)), k = r === 3 ? 1 : 0.5;
     bar(t, note(i), k); if (r >= 2) bar(t + 0.085, note(i + 2), k); if (kind === 'orbit' && r >= 2) bar(t + 0.18, note(i + 4), k, 1);
     if (r === 3) bar(t + (kind === 'corner' ? 0.17 : 0.3), note(i + 5), 0.5, 1.3);
@@ -93,6 +96,7 @@ export function createAudio(opts = {}) {
       to(G.rumG.gain, k * ((work ? 0.42 * on : 0.12 * sp) * boost), 0.09); to(G.rum.frequency, 95 + 70 * sp + 40 * warp);
       to(G.tearG.gain, k * 0.76 * on * boost, 0.05); to(G.tear.frequency, 900 + 1500 * sp + 1600 * warp); to(G.crumb.playbackRate, 0.72 + 0.36 * Math.min(1, sp) + 0.14 * warp);
       to(G.ripG.gain, k * 0.36 * on * boost, 0.06); to(G.rip.frequency, 420 + 330 * sp + 220 * warp); to(G.strawG.gain, k * (0.05 * on + 0.012 * sp) * (1 + warp), 0.06);
+      const sk = (idle || menu ? 0 : clamp(s.slide || 0)) * Math.min(1, sp * 1.5); to(G.skidG.gain, 1.5 * sk, 0.05); to(G.chatG.gain, 0.55 * sk, 0.05); to(G.gritG.gain, 0.55 * sk, 0.05); to(G.skid.frequency, 170 + 190 * sp + 60 * sk, 0.08); to(G.grit.frequency, 1050 + 900 * sp, 0.08); to(G.chat.frequency, (s.tracks ? 26 : 13) + 8 * sp, 0.1);
       /* hydraulics */
       const pf = 205 + 120 * rpm + 46 * fold; for (const p of G.pump) to(p.o.frequency, pf * p.m, 0.09); to(G.pumpF.frequency, pf * 2.3, 0.09); to(G.pumpG.gain, k * 0.26 * fold, 0.04); to(G.hissG.gain, k * 0.06 * fold, 0.04);
       /* air */
@@ -111,8 +115,9 @@ export function createAudio(opts = {}) {
         case 'lift': burst(G.hissG, t, 'bandpass', 1800, 1, 1.6, 0.3, { a: 0.05 }); tone(G.fx, t, 190, 0.07, 0.38, { to: 265, type: 'triangle', a: 0.05 }); steel(t + 0.36, 0.12, 0.9); break;
         case 'soil-enter': burst(G.fx, t, 'bandpass', 480, 0.5, 0.5, 0.35, { a: 0.02, src: G.pink }); tone(G.fx, t, 64, 0.4, 0.22, { to: 42 }); break;
         case 'soil-exit': burst(G.fx, t, 'bandpass', 900, 0.6, 0.16, 0.22, { a: 0.02, to: 500, src: G.pink }); break;
-        case 'line': case 'corner': case 'orbit': chime(e, q); break;
+        case 'line': case 'corner': case 'orbit': case 'drift': chime(e, q); break;
         case 'bump': { streak = 0; const k = clamp((e.speed ?? 2) / 5, 0.2, 1); thunk(t, 0.55 * k); burst(G.fx, t + 0.02, 'bandpass', 2700, 9, 0.9 * k, 0.42, { to: 1250, a: 0.03 }); burst(G.fx, t + 0.05, 'bandpass', 3900, 14, 0.6 * k, 0.3, { to: 2300, a: 0.04 }); break; }
+        case 'bite': { const k = clamp((e.speed ?? 6) / 9, 0.3, 1); tone(G.fx, t, 92, 0.6 * k, 0.2, { to: 48, glide: 0.1 }); burst(G.fx, t, 'bandpass', 420, 0.7, 0.45 * k, 0.16, { src: G.pink }); break; }
         case 'flip': burst(G.fx, t, 'bandpass', 2100, 2, 0.22, 0.04); thunk(t + 1.45, 0.6); break;
         case 'milestone': bar(t, note(0), 0.8, 1); bar(t + 0.14, note(3), 0.8, 1.2); break;
         case 'complete': finale(t + 0.25); break;

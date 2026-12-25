@@ -2,6 +2,54 @@
 
 What changed in each version, newest first.
 
+## Version 16: Round at the end of the pass
+
+2026-12-25, kept
+
+The game teaches the drift where it is useful: coming up to the end of a pass it says Hold Drift and steer round, and the button glows until you try it. On phones, drift turns at the ends of real passes landed on the next pass every time, pulled early or late, with the till dropping back in by itself. In 60 simulated turns by clumsy thumbs, 58 landed within 30 cm.
+
+**Idea tested:** Players will use the drift if the game offers it exactly where it helps, at the end of a pass, and if clumsy thumbs still land it.
+
+## Version 15: Landed it
+
+2026-12-25, kept
+
+Landing a drift on the next pass is a moment now: a Landed it callout with a U-turn furrow mark, a rising chime, gold flecks and gulls, points, and a Drifts landed count on the finish screen. Sliding about for fun gets no points and no penalty. Narrow tills make a tighter, slower slide.
+
+**Idea tested:** A landed drift should feel as good as a square corner, and drifting for fun should cost nothing.
+
+## Version 14: Land it on the next pass
+
+2026-12-25, kept
+
+A drift now does a job. While she slides, chalk lines show where the till will run if you let go, and they turn gold when that lands on the next pass. With steering assist on, the slide widens or tightens to fit whatever is on the back, and the tyres bite by themselves when she is square with the next pass. Keep holding for a second and she slides on round. In simulated turns with every tractor she settled within a few centimetres of the line.
+
+**Idea tested:** A drift is worth using if half a turn on the brake puts the till down exactly beside the last pass.
+
+## Version 13: Weight in the slide
+
+2026-12-25, kept
+
+Sliding has weight now. Clods fly off the back tyres on the outside of the turn, locked wheels stop turning, and she rocks as the tail goes and thuds down when the tyres bite. A low scraping sound rises with the slide. With the till up, the tyres leave a pair of curved marks that fade after a while.
+
+**Idea tested:** A slide you can see and hear in the tyres feels heavier, as long as the furrows stay in plain view.
+
+## Version 12: A thumb on the e-brake
+
+2026-12-25, kept
+
+Phones get a Drift button between the speed lever and the field map. Hold it and steer to slide, steer the other way to swing across, and let go to grip. It has its own roomy patch of screen right above the lever. In landscape it sits beside the top of the lever. The full controls have one too.
+
+**Idea tested:** On a phone a second thumb can hold a slide without looking down, and never by accident.
+
+## Version 11: Let the tail go
+
+2026-12-25, kept
+
+Tractors can drift. Hold E (LB on a gamepad) with the wheel over and the tail swings out while the till sweeps a fan of soil. Let go and the tyres bite, and she drives off exactly where the nose was pointing. The Bluebell whips round, the Goliath takes its time and the Rustler on tracks slides least. Ordinary driving is unchanged to the last digit.
+
+**Idea tested:** A tractor that can be thrown sideways and caught again is fun in itself, and useful, as long as it always goes where the nose points when you let go.
+
 ## Version 10: Slot it and leave it
 
 2026-12-23, kept

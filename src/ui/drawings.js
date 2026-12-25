@@ -29,7 +29,7 @@ export function wordmark() {
 
 /* ---- furrow glyphs for callouts: three passes, lit from the inside by grade ---- */
 export function furrowGlyph(kind, lit) {
-  const g = { orbit: (o) => `M${22 + o} 22A${o} ${o} 0 1 1 ${22 + o - 0.01} 21.9`, corner: (o) => `M${44 - o * 2} 42V${44 - o * 2}H42`, line: (o) => `M${o * 2 - 1} 42V2` }[kind] ?? ((o) => `M2 ${o * 2 - 1}H42`);
+  const g = { orbit: (o) => `M${22 + o} 22A${o} ${o} 0 1 1 ${22 + o - 0.01} 21.9`, corner: (o) => `M${44 - o * 2} 42V${44 - o * 2}H42`, line: (o) => `M${o * 2 - 1} 42V2`, drift: (o) => `M${o - 1} 42V22A${23 - o} ${23 - o} 0 0 1 ${45 - o} 22V36` }[kind] ?? ((o) => `M2 ${o * 2 - 1}H42`);
   const at = kind === 'orbit' ? [6, 12, 18] : kind === 'corner' ? [6, 13, 20] : [5, 11.5, 18];
   return `<svg ${S} viewBox="0 0 44 44" fill="none">${at.map((o) => `<path d="${g(o)}" stroke="#211610" stroke-width="7.5"/>`).join('')}${at.map((o, i) => `<path class="pass" style="--i:${i}" pathLength="1" d="${g(o)}" stroke="${i < lit ? 'var(--gold)' : 'rgba(246,234,208,.32)'}" stroke-width="3.6"/>`).join('')}</svg>`;
 }

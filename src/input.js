@@ -2,7 +2,7 @@
 // Reverse/brake pedal (S, down, LT, touch brake) is reported as negative throttle: the sim brakes first, then backs up.
 const KEYS = {
   KeyW: 'go', ArrowUp: 'go', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  ShiftLeft: 'boost', ShiftRight: 'boost',
+  ShiftLeft: 'boost', ShiftRight: 'boost', KeyE: 'hand',
 };
 const PRESS = { Space: 'lower', KeyF: 'fold', KeyX: 'cruise', KeyC: 'camera', KeyG: 'assist', KeyR: 'reset', Escape: 'pause', KeyP: 'pause', KeyM: 'mute' };
 const ALWAYS = new Set(['pause', 'mute']); // still live while a menu is open
@@ -27,8 +27,8 @@ function ownedByControl(e) {
 
 export function createInput(target = window) {
   const held = new Set(), subs = new Map(), padWas = {}, off = [];
-  const touch = { steer: 0, throttle: 0, boost: false, held: false, tap: false, speed: null, grip: false, slotted: true }; // held to slotted: simple driving (src/sim/easy.js)
-  const out = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard' };
+  const touch = { steer: 0, throttle: 0, boost: false, held: false, tap: false, speed: null, grip: false, slotted: true, hand: false }; // held to slotted: simple driving (src/sim/easy.js)
+  const out = { throttle: 0, steer: 0, brake: 0, boost: false, hand: false, analog: false, device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard' };
   let enabled = true, touchOn = true, boostWas = false, padSkip = true;
   const doc = target.document ?? target.ownerDocument ?? document, win = doc.defaultView ?? window;
 
@@ -36,7 +36,7 @@ export function createInput(target = window) {
   const fire = (a, v) => { if (enabled || ALWAYS.has(a)) emit(a, v); };
   function device(d) { if (out.device !== d) { out.device = d; emit('device', d); } }
   const has = (k) => { for (const c of held) if (KEYS[c] === k) return true; return false; };
-  function releaseTouch() { touch.steer = touch.throttle = 0; touch.boost = touch.held = touch.tap = touch.grip = false; touch.speed = null; emit('touchrelease'); }
+  function releaseTouch() { touch.steer = touch.throttle = 0; touch.boost = touch.held = touch.tap = touch.grip = touch.hand = false; touch.speed = null; emit('touchrelease'); }
   function releaseAll() { held.clear(); releaseTouch(); padSkip = true; setBoost(false); }
   function setBoost(b) { if (b !== boostWas) { boostWas = b; emit('timelapse', b); } }
 
@@ -75,7 +75,7 @@ export function createInput(target = window) {
     const go = b(7), back = b(6), zoom = Math.abs(g.axes[3] ?? 0) > 0.25 ? g.axes[3] : 0;
     if (sx || nudge || go > 0.05 || back > 0.05) device('gamepad');
     if (zoom) fire('zoom', zoom * 0.02);
-    return { steer: sx || nudge, throttle: (go > 0.04 ? go : 0) - (back > 0.04 ? back : 0), boost: b(5) > 0.5 || b(4) > 0.5 };
+    return { steer: sx || nudge, throttle: (go > 0.04 ? go : 0) - (back > 0.04 ? back : 0), boost: b(5) > 0.5, hand: b(4) > 0.5 }; // RB timelapse, LB e-brake
   }
 
   return {
@@ -83,14 +83,14 @@ export function createInput(target = window) {
     get enabled() { return enabled; }, get device() { return out.device; },
     sample() {
       const pad = readPad();
-      if (!enabled) { out.throttle = out.steer = out.brake = 0; out.boost = false; return out; }
+      if (!enabled) { out.throttle = out.steer = out.brake = 0; out.boost = out.hand = false; return out; }
       const ks = (has('right') ? 1 : 0) - (has('left') ? 1 : 0), kt = (has('go') ? 1 : 0) - (has('back') ? 1 : 0), T = touchOn ? touch : null;
       if (ks || has('left')) { out.steer = ks; out.analog = false; }
       else if (pad?.steer) { out.steer = pad.steer; out.analog = true; }
       else if (T?.steer) { out.steer = T.steer; out.analog = true; }
       else { out.steer = 0; out.analog = out.device !== 'keyboard'; }
       out.throttle = clamp1(kt || pad?.throttle || T?.throttle || 0);
-      out.brake = 0;
+      out.brake = 0; out.hand = has('hand') || !!pad?.hand || !!T?.hand;
       out.boost = has('boost') || !!pad?.boost || !!T?.boost; setBoost(out.boost);
       return out;
     },

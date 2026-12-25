@@ -8,6 +8,7 @@
 // Quiet by design: gone at timelapse speed, parked, folded or raised, and while an edge or ring is simply being followed.
 import * as THREE from 'three';
 import { makePath, predictPath, makeCue, turnInCue, holdFor, makeRingCue, ringCue, PREDICT_TUNE } from '../sim/predict.js';
+import { makeAim, aimRelease } from '../sim/drift.js';
 
 export const GUIDE_TUNE = {
   width: 0.7, widthFar: 0.6,    // m, ribbon width at the bar and at the far end (incl. the soft dark rim)
@@ -68,7 +69,7 @@ export function createGuide({ scene, quality = 'high' }) {
   mesh.onBeforeRender = (r, sc, cam) => { const e = cam.matrixWorld.elements; eye.x = e[12]; eye.y = e[13]; eye.z = e[14]; eye.on = true; };
   scene.add(mesh);
 
-  const path = makePath(quality === 'low' ? 48 : 64), cueR = makeCue(), cueL = makeCue(), ring = makeRingCue();
+  const path = makePath(quality === 'low' ? 48 : 64), cueR = makeCue(), cueL = makeCue(), ring = makeRingCue(), aim = makeAim(); let aimGold = 0;
   const N = 72, px = new Float32Array(N), pz = new Float32Array(N), pw = new Float32Array(N), pa = new Float32Array(N), ps = new Float32Array(N);
   let nq = 0, show = 0, track = 0, gold = 0, landA = 0, ringA = 0, ringGold = 0, frame = 0, okR = false, okL = false;
   const opt = { analog: false, cap: 1, hold: Infinity, wait: 0 };
@@ -110,6 +111,19 @@ export function createGuide({ scene, quality = 'high' }) {
     const want = visible && as.mode !== 'off' && im.unfolded && (raised || im.targetLower === 1) ? sm(0.6, 2.0, v.v) : 0;
     show = ease(show, want, rdt, 0.25, 0.18);
     if (show < 0.01 && want === 0) { mesh.visible = false; track = 0; gold = 0; landA = 0; ringA = 0; ringGold = 0; land.on = false; return; }
+
+    // ---- sideways: where both bar ends run if the brake is let go now; gold when that comes down on a line ----
+    if (v.loose) {
+      nq = 0; track = gold = landA = ringA = ringGold = 0; land.on = ringAt.on = false; okR = okL = false;
+      aimRelease(aim, field, v, im); aimGold = ease(aimGold, aim.good && c?.hand ? 1 : 0, rdt, 0.03, 0.09); const n = Math.min(aim.n, N), len = aim.s[n - 1] || 1;
+      for (let side = 0; side < 2; side++) {
+        const xs = side ? aim.rx : aim.lx, zs = side ? aim.rz : aim.lz, mine = aim.side === (side ? 'R' : 'L') ? 1 : 0.35; let run = 0;
+        for (let i = 0; i < n; i++) { run += i ? Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]) : 0; px[i] = xs[i]; pz[i] = zs[i]; ps[i] = run; pw[i] = G.width * (1 + 0.45 * aimGold * mine); pa[i] = show * G.alpha * (0.62 + 0.38 * aimGold) * sm(0.6, 3, aim.s[i]) * (1 - sm(len * 0.6, len, aim.s[i])); }
+        ribbon(n, aimGold, 1 - aimGold * mine);
+      }
+      geo.setDrawRange(0, nq * 6); aPos.needsUpdate = aUv.needsUpdate = aP.needsUpdate = true; mat.uniforms.uAlpha.value = show; mesh.visible = nq > 0; return;
+    }
+    aimGold = 0;
 
     // ---- what is coming ----
     const straight = key === 0 && ti === 0 && Math.abs(v.steer) < 0.05;
@@ -212,6 +226,6 @@ export function createGuide({ scene, quality = 'high' }) {
     update,
     reset() { show = 0; track = 0; gold = 0; landA = 0; ringA = 0; ringGold = 0; land.on = false; ringAt.on = false; okR = okL = false; mesh.visible = false; },
     dispose() { scene.remove(mesh); geo.dispose(); mat.dispose(); },
-    get debug() { return { show, track, gold, landA, ringA, ringGold, quads: nq, okR, okL, earlyR: cueR.early, earlyL: cueL.early }; },
+    get debug() { return { aim: aim.good, aimGold, show, track, gold, landA, ringA, ringGold, quads: nq, okR, okL, earlyR: cueR.early, earlyL: cueL.early }; },
   };
 }

@@ -18,6 +18,8 @@ function hold(el, on, end) {
   return () => { p = null; el.classList.remove('on'); };
 }
 
+const DRIFT = `<svg ${svg} viewBox="0 0 32 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 17C6 9 13 5 22 5M10 18c2-4 6-7 12-7.4M18 1.5L24 5.2l-4 5.6"/></svg>`;
+
 function createSimple(input) {
   const T = input.touch;
   const tip = (d) => h('span', { html: `<svg ${svg} viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="${d}"/></svg>` });
@@ -61,6 +63,10 @@ function createSimple(input) {
   }
   function speedUp() { sid = null; live = false; lever.release(); speed.classList.remove('on'); tell(); }
 
+  // The e-brake: a hold button between the lever and the map, with a patch of its own round it so a thumb finds it without looking.
+  const drift = h('div', { class: 's-drift', 'aria-hidden': 'true' }, h('div', { class: 's-hand', html: DRIFT }, h('span', {}, 'Drift')));
+  const loose = hold(drift, () => { T.hand = T.tap = true; input.fire('thumb'); navigator.vibrate?.(14); }, () => { T.hand = false; });
+
   zone.addEventListener('pointerdown', (e) => { e.preventDefault(); if (id === null) steerDown(e); else if (sid === null) { zone.setPointerCapture(e.pointerId); speedDown(e, false); } });
   speed.addEventListener('pointerdown', (e) => { e.preventDefault(); if (sid === null) { speed.setPointerCapture(e.pointerId); speedDown(e, true); } });
   for (const el of [zone, speed]) {
@@ -68,12 +74,12 @@ function createSimple(input) {
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, (e) => { if (e.pointerId === id) steerUp(); else if (e.pointerId === sid) speedUp(); });
   }
   return {
-    el: h('div', { class: 'simple' }, zone, rest, speed),
+    el: h('div', { class: 'simple' }, zone, rest, speed, drift),
     /** let go of everything; a slotted lever stays slotted, unless it is a new field */
-    reset(fresh) { steerUp(); speedUp(); if (fresh) lever.reset(); tell(); },
+    reset(fresh) { steerUp(); speedUp(); loose(); T.hand = false; if (fresh) lever.reset(); tell(); },
     update(easy, v, timeScale, dt) {
       lever.step(dt); tell();
-      setClass(speed, 'ready', !!easy?.stalled); const shown = easy ? speedMark(v.def, v.v, timeScale) : 0;
+      setClass(speed, 'ready', !!easy?.stalled); setClass(drift, 'going', Math.abs(v.slide) > 0.2); setClass(drift, 'coach', !!T.coach && !T.hand); const shown = easy ? speedMark(v.def, v.v, timeScale) : 0;
       const Z = along(0), a = along(shown), lo = Math.min(a, Z);
       setVar(rail, '--k', along(lever.u).toFixed(3)); setVar(rail, '--x', `${lever.side * 15}px`); setClass(rail, 'slotted', lever.slot !== null);
       setVar(rail, '--lo', lo.toFixed(3)); setVar(rail, '--n', (Math.max(a, Z) - lo).toFixed(3));
@@ -109,14 +115,16 @@ function createFull(input) {
 
   const brake = h('button', { class: 't-btn t-brake', type: 'button', tabindex: '-1' }, h('span', {}, 'Brake'));
   const lapse = h('button', { class: 't-btn t-lapse', type: 'button', tabindex: '-1' }, h('span', {}, 'Time', h('br'), 'lapse'));
+  const slide = h('button', { class: 't-btn t-hand', type: 'button', tabindex: '-1' }, h('span', {}, 'Drift'));
   const lower = h('button', { class: 't-btn t-lower', type: 'button' }, h('span', {}, 'Lower'));
   const fold = h('button', { class: 't-btn t-fold', type: 'button' }, h('span', {}, 'Unfold'));
   const r1 = hold(brake, () => { braking = true; setLevel(0); T.throttle = -1; }, () => { braking = false; T.throttle = 0; });
+  const r3 = hold(slide, () => { T.hand = true; }, () => { T.hand = false; });
   const r2 = hold(lapse, () => { T.boost = true; }, () => { T.boost = false; });
   for (const [b, a] of [[lower, 'lower'], [fold, 'fold']]) b.addEventListener('click', () => { input.fire(a); navigator.vibrate?.(12); });
   return {
-    el: h('div', { class: 'full' }, zone, fold, h('div', { class: 't-right' }, h('div', { class: 't-acts' }, lapse, lower), h('div', { class: 't-pedals' }, lever, brake))),
-    reset() { if (id !== null) { id = null; wheel.classList.remove('on'); } braking = false; lid = null; r1(); r2(); steer(0); setLevel(0); T.boost = false; },
+    el: h('div', { class: 'full' }, zone, fold, h('div', { class: 't-right' }, h('div', { class: 't-acts' }, slide, lapse, lower), h('div', { class: 't-pedals' }, lever, brake))),
+    reset() { if (id !== null) { id = null; wheel.classList.remove('on'); } braking = false; lid = null; r1(); r2(); r3(); T.hand = false; steer(0); setLevel(0); T.boost = false; },
     update(im) {
       const open = im.targetUnfold ?? 1, down = im.targetLower ?? im.lower > 0.5;
       setText(lower.firstChild, down ? 'Lift' : 'Lower'); setText(fold.firstChild, open ? 'Fold' : 'Unfold');

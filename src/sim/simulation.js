@@ -50,7 +50,7 @@ export class Simulation {
     this.events = []; this.strokes = [];
     this.recorder = record ? new Recorder() : null;
     this.loadScale = clamp((implementDef.minPower / tractorDef.power) * LOAD_K, 0, 3);
-    this._c = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, pilot: false, cap: 1 };
+    this._c = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, pilot: false, hand: false, cap: 1 };
     this._ctx = { vehicle: this.vehicle, implement: this.implement, assist: this.assist, field: this.field, fresh: 0, overlap: 0 };
     this._pendFold = false; this._pendLower = false;
     // Route direct calls on the parts (the PM / UI call these) through the recorder.
@@ -82,18 +82,18 @@ export class Simulation {
   /** teleport back to the field start, keeping progress (recorded) */
   respawn() { this.vehicle.reset(this.fieldDef.start); this.implement.reset(this.vehicle); }
 
-  /** controls: {throttle, steer, brake, boost, analog, fold?, lower?} (fold/lower are one-shot presses) */
+  /** controls: {throttle, steer, brake, boost, analog, hand (e-brake), fold?, lower?} (fold/lower are one-shot presses) */
   step(controls, dt = DT) {
     const c = this._c, im = this.implement, ve = this.vehicle, events = this.events;
     c.throttle = Math.fround(clamp(+controls.throttle || 0, -1, 1));
     c.steer = Math.fround(clamp(+controls.steer || 0, -1, 1));
     c.brake = Math.fround(clamp(+controls.brake || 0, 0, 1));
-    c.boost = !!controls.boost; c.analog = !!controls.analog; c.pilot = !!controls.pilot; c.cap = 1;
+    c.boost = !!controls.boost; c.analog = !!controls.analog; c.pilot = !!controls.pilot; c.hand = !!controls.hand; c.cap = 1;
     const fold = this._pendFold !== !!controls.fold, lower = this._pendLower !== !!controls.lower;
     this._pendFold = false; this._pendLower = false;
     if (this.recorder) {
       if (this.recorder.steps === 0) this.recorder.dt = dt;
-      this.recorder.push(c.throttle, c.steer, c.brake, (c.boost ? 1 : 0) | (fold ? 2 : 0) | (lower ? 4 : 0) | (c.analog ? 8 : 0) | (Math.max(0, MODES.indexOf(this.assist.mode)) << 4) | (c.pilot ? 64 : 0));
+      this.recorder.push(c.throttle, c.steer, c.brake, (c.boost ? 1 : 0) | (fold ? 2 : 0) | (lower ? 4 : 0) | (c.analog ? 8 : 0) | (Math.max(0, MODES.indexOf(this.assist.mode)) << 4) | (c.pilot ? 64 : 0) | (c.hand ? 128 : 0));
     }
     if (fold) ImplementSim.prototype.toggleFold.call(im);
     if (lower) ImplementSim.prototype.toggleLower.call(im);
@@ -151,7 +151,7 @@ export class Replay {
     this.sim = new Simulation({ fieldDef: src.fieldDef, tractorDef: src.tractorDef, implementDef: src.implementDef, record: false });
     this.total = rec.steps; this.dt = rec.dt; this.duration = rec.steps * rec.dt;
     this._i = 0; this._k = 0; this._t = 0; this._acc = 0;
-    this._c = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, pilot: false, fold: false, lower: false };
+    this._c = { throttle: 0, steer: 0, brake: 0, boost: false, analog: false, pilot: false, hand: false, fold: false, lower: false };
   }
   get vehicle() { return this.sim.vehicle; } get implement() { return this.sim.implement; } get field() { return this.sim.field; }
   get assist() { return this.sim.assist; } get score() { return this.sim.score; } get events() { return this.sim.events; }
@@ -172,7 +172,7 @@ export class Replay {
       while (this._k + 1 < rec.n && rec.at[this._k + 1] <= this._i) this._k++;
       const k = this._k, fl = rec.flags[k], first = rec.at[k] === this._i;
       c.throttle = rec.thr[k]; c.steer = rec.steer[k]; c.brake = rec.brake[k];
-      c.boost = !!(fl & 1); c.fold = !!(fl & 2); c.lower = !!(fl & 4); c.analog = !!(fl & 8); c.pilot = !!(fl & 64);
+      c.boost = !!(fl & 1); c.fold = !!(fl & 2); c.lower = !!(fl & 4); c.analog = !!(fl & 8); c.pilot = !!(fl & 64); c.hand = !!(fl & 128);
       sim.assist.mode = MODES[(fl >> 4) & 3];
       sim.step(c, this.dt);
       this._i++;

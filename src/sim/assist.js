@@ -2,6 +2,7 @@
 // 'soft' / 'gps'. Lines and boundaries are TRIMMED (added to the player's input, dropped the moment the player
 // steers); pole rings are LOCKED while the player holds the turn toward the pole inside the capture window.
 import { clamp, smooth, expK } from './util.js';
+import { DRIFT_TUNE, DriftFit } from './drift.js';
 import { makeSense, senseEdges } from './edges.js';
 import { makeEdge, makeShape, findEdgeAhead, solveShape, releaseReaches } from './predict.js';
 
@@ -18,13 +19,13 @@ export const ASSIST_TUNE = {
 export class Assist {
   constructor(field) {
     this.field = field;
-    this.mode = 'soft';
+    this.mode = 'soft'; this.fit = new DriftFit(field);
     this.sense = makeSense(); this._edge = makeEdge(); this._shape = makeShape();
     this.state = { engaged: false, side: 'L', kind: 'line', error: 0, strength: 0, dev: 0, tracking: false, ready: false, turnIn: 0, key: 0, ring: -1 };
     this.reset();
   }
   reset() {
-    this._lock = 0; this._orbAbeam = false; this._inSign = 0; this._inT = 99; this._orbJoined = false; this._orbHold = 0; this._orbPole = -1; this._orbLatch = false; this._cmd = 0; this._side = ''; this._kind = '';
+    this.fit.reset(); this._slid = 0; this._lock = 0; this._orbAbeam = false; this._inSign = 0; this._inT = 99; this._orbJoined = false; this._orbHold = 0; this._orbPole = -1; this._orbLatch = false; this._cmd = 0; this._side = ''; this._kind = '';
     this._ti = 0; this._cap = 1; this._tiDir = 0; this._tiLam = 1; this._tiYaw = 0; this._tiT = 0; this._tiHeld = 0; this._tiSign = 0; this._tiTried = false; this._tiAgo = 9; this._tiLast = 0; this.state.turnIn = 0;
     const s = this.state; s.engaged = false; s.strength = 0; s.error = 0; s.dev = 0; s.tracking = false;
   }
@@ -71,11 +72,16 @@ export class Assist {
 
   step(controls, vehicle, implement, dt) {
     const st = this.state, mode = this.mode;
+    st.landed = mode !== 'off' && !controls.pilot && this.fit.hold(controls, vehicle, dt) && this.fit.landed;
     const P = mode === 'gps' ? ASSIST_TUNE.gps : ASSIST_TUNE.soft;
-    const orbiting = this._kind === 'orbit' && st.strength > 0.3;
-    const sense = senseEdges(this.field, vehicle, implement, Math.max(P.capE * ASSIST_TUNE.hyst, P.landE + 0.3), this.sense, orbiting ? this._orbPole : -1, orbiting ? (this._side === 'R' ? 1 : 0) : -1);
+    const orbiting = this._kind === 'orbit' && st.strength > 0.3, raw0 = clamp(+controls.steer || 0, -1, 1);
+    // just out of a slide: a line she has landed near is taken from further off and squinter than usual
+    if (vehicle.loose) this._slid = DRIFT_TUNE.after; else if (this._slid > 0) this._slid -= dt;
+    controls.slideGain = this.fit.step(vehicle, implement, raw0, !!controls.hand, mode !== 'off' && !controls.pilot, dt);
+    const slid = !vehicle.loose && this._slid > 0 && mode !== 'off', capE = slid ? Math.max(P.capE, DRIFT_TUNE.catchE) : P.capE, capPsi = slid ? Math.max(P.capPsi, DRIFT_TUNE.catchPsi) : P.capPsi;
+    const sense = senseEdges(this.field, vehicle, implement, Math.max(capE * ASSIST_TUNE.hyst, P.landE + 0.3), this.sense, orbiting ? this._orbPole : -1, orbiting ? (this._side === 'R' ? 1 : 0) : -1);
     const raw = clamp(+controls.steer || 0, -1, 1);
-    const active = mode !== 'off' && vehicle.v > 0.5 && !controls.pilot; // (the autopilot steers itself; the gauge still runs)
+    const active = mode !== 'off' && vehicle.v > 0.5 && !controls.pilot && !vehicle.loose && !controls.hand; // (the autopilot steers itself; the gauge still runs)
     const u = ASSIST_TUNE.turnIn ? this._turnIn(raw, vehicle, implement, active && !orbiting, dt) : raw, au = Math.abs(u);
 
     // ---- pick an edge ----
@@ -113,7 +119,7 @@ export class Assist {
     if (!pick && gauge) {
       const was = this._kind !== 'orbit' && this._side === gaugeSide && st.strength > 0.3;
       const k = was ? ASSIST_TUNE.hyst : 1;
-      if (Math.abs(gauge.eR) < P.capE * k && Math.abs(gauge.sinPsi) < P.capPsi * k && Math.abs(gauge.dev) < P.capE * k) { pick = gauge; pickSide = gaugeSide; }
+      if (Math.abs(gauge.eR) < capE * k && Math.abs(gauge.sinPsi) < capPsi * k && Math.abs(gauge.dev) < capE * k) { pick = gauge; pickSide = gaugeSide; }
       // LANDING: the player has just steered in toward this edge and is closing on it at a sensible angle. Let go of
       // the key and the assist rolls the turn out onto the line. (Never when merely crossing an edge hands-off.)
       else if (gauge.eR * gauge.sinPsi < 0 && Math.abs(gauge.eR) < P.landE && Math.abs(gauge.sinPsi) < P.landPsi && Math.abs(gauge.sinPsi) > Math.abs(gauge.eR) / 16
@@ -156,7 +162,7 @@ export class Assist {
       }
       const lock = vehicle.lockAt(vehicle.v);
       const cmd = vehicle.steerFor(kap) / lock;
-      const trim = landing ? P.landTrim : P.trim;
+      const trim = landing ? P.landTrim : slid ? Math.max(P.trim, DRIFT_TUNE.trim) : P.trim;
       this._cmd = orbitPick ? clamp(cmd, -1, 1) : clamp(cmd, -trim, trim);
       this._side = pickSide; this._kind = orbitPick ? 'orbit' : pick.kind;
       if (orbitPick) { this._orbPole = pick.pole; this._orbLatch = true; }
